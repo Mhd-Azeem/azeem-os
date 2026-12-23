@@ -9,6 +9,7 @@
 </head><body>
 <div id="login" class="login">
   <div class="login-card">
+    <button type="button" class="avatar-btn avatar-login" id="loginAvatar" aria-label="Assistant avatar"><span class="avatar-ring"><img src="assets/avatar.jpg" alt="Preity in blue lehenga with her green parrot" width="512" height="512"></span></button>
     <div class="logo">AZ<span>OS</span></div>
     <h1>Azeem OS</h1><p>Advanced Personal System v2 · AZ TechNova</p>
     <form id="loginForm">
@@ -22,7 +23,7 @@
 
 <div id="app" class="app hidden">
   <aside class="sidebar">
-    <div class="brand"><div class="logo small-logo">AZ<span>OS</span></div><div><strong>Azeem OS</strong><small>Personal System v2</small></div></div>
+    <div class="brand"><span class="avatar-ring avatar-sm"><img src="assets/avatar.jpg" alt="Preity with her green parrot" width="512" height="512"></span><div><strong>Azeem OS</strong><small>Personal System v2</small></div></div>
     <nav id="nav"></nav>
     <div class="side-foot"><span id="modeBadge" class="badge">DEMO</span><button id="logoutBtn" class="btn ghost">Lock</button></div>
   </aside>
@@ -44,7 +45,7 @@
   </main>
   <div id="sideBackdrop" class="side-backdrop hidden"></div>
   <aside id="sideMenu" class="side-menu" aria-label="Side menu" aria-hidden="true">
-    <div class="brand"><div class="logo small-logo">AZ<span>OS</span></div><div><strong>Azeem OS</strong><small>All sections</small></div>
+    <div class="brand"><span class="avatar-ring avatar-sm"><img src="assets/avatar.jpg" alt="Preity with her green parrot" width="512" height="512"></span><div><strong>Azeem OS</strong><small>All sections</small></div>
     <button id="sideCloseBtn" class="btn ghost side-close" aria-label="Close side menu">✕</button></div>
     <nav id="sideNav"></nav>
     <div class="side-foot"><span class="badge side-mode">DEMO</span><button class="btn ghost" data-lock>Lock</button></div>
@@ -62,6 +63,6 @@
 </div>
 <div id="welcomeModal" class="modal-overlay hidden"></div>
 <div id="printArea"></div>
-<script>try{var _s=JSON.parse(localStorage.getItem("azeem_os_settings_v1")||"{}");var _t=_s.theme==="light"?"light":_s.theme==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):"dark";document.documentElement.dataset.theme=_t;if(_s.accent)document.documentElement.style.setProperty("--lime",_s.accent)}catch(e){}</script>
+<script>try{var _s=JSON.parse(localStorage.getItem("azeem_os_settings_v1")||"{}");var _t=_s.theme==="light"?"light":_s.theme==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):"dark";document.documentElement.dataset.theme=_t;document.documentElement.dataset.showAvatar=_s.showAvatar===false?"0":"1";if(_s.accent)document.documentElement.style.setProperty("--lime",_s.accent)}catch(e){}</script>
 <script src="assets/app.js"></script>
 </body></html>

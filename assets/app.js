@@ -81,7 +81,7 @@ const DEFAULT_SETTINGS={profileName:'Azeem',businessName:'AZ TechNova',profileEm
  pricePortfolio:5000,priceLanding:10000,priceAdvertising:15000,invoicePrefix:'AZT-INV-',taxPercent:0,paymentReminderDays:7,
  remindersOn:true,dailySummaryTime:'20:00',followUpReminderDays:1,overdueAlerts:true,
  defaultAccount:'@ai.videosgen',defaultHashtags:'#aivideo #tamil #anime',bestPostingTime:'Tue / Thu / Sat, 6–9 PM',
- autoLockMinutes:0,privacyMode:false};
+ autoLockMinutes:0,privacyMode:false,showAvatar:true};
 let settings={...DEFAULT_SETTINGS};
 function loadSettings(){try{const raw=localStorage.getItem(SETTINGS_KEY);if(raw)settings={...DEFAULT_SETTINGS,...JSON.parse(raw)}}catch(e){}return settings}
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch(e){}}
@@ -89,7 +89,7 @@ function effectiveTheme(){if(settings.theme==='auto'){try{return matchMedia('(pr
 function applySettings(){loadSettings();
  if(typeof document!=='undefined'&&document.documentElement){
   const el=document.documentElement;el.dataset.theme=effectiveTheme();el.dataset.density=settings.density;
-  el.dataset.reduceMotion=settings.reduceAnimations?'1':'0';el.lang=settings.language==='ta'?'ta':settings.language==='si'?'si':'en';
+  el.dataset.reduceMotion=settings.reduceAnimations?'1':'0';el.dataset.showAvatar=settings.showAvatar===false?'0':'1';el.lang=settings.language==='ta'?'ta':settings.language==='si'?'si':'en';
   el.style.setProperty('--lime',settings.accent||'#b6ff00');
   el.style.fontSize=settings.fontSize==='small'?'14px':settings.fontSize==='large'?'18px':'16px';
   const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',effectiveTheme()==='light'?'#f7f7f2':'#050505');}
@@ -375,10 +375,18 @@ function bindCrud(){$$('.crud-form').forEach(form=>form.onsubmit=async e=>{e.pre
 function rowActions(c,id,extra=''){return `<div class="row-actions">${extra}<button class="btn sm" data-edit="${c}" data-id="${id}">Edit</button><button class="btn sm danger" data-del="${c}" data-id="${id}">Delete</button></div>`}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied — ready to paste.')}catch(e){prompt('Copy this:',t)}}
 
+function avatarGreeting(){const h=new Date().getHours();const g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ const t=typeof state!=='undefined'&&state?totals():{advPending:0};const due=typeof state!=='undefined'&&state?state.tasks.filter(x=>!x.done&&x.due&&x.due<=today()).length:0;
+ const line=t.advPending>0?`Advance pending: ${money(t.advPending)} — not received yet.`:due>0?`${due} task${due>1?'s':''} due now.`:'All clear. Nothing overdue.';
+ return {title:`${g}, ${settings.profileName||'Azeem'}`,line}}
+function avatarHtml(cls){if(settings.showAvatar===false)return'';
+ return `<button type="button" class="avatar-btn ${cls||''}" data-avatar-btn aria-label="Assistant avatar — tap for greeting"><span class="avatar-ring"><img src="assets/avatar.jpg" alt="Preity with her green parrot" width="512" height="512"></span></button>`}
+function greetingBarHtml(){if(settings.showAvatar===false)return'';const g=avatarGreeting();
+ return `<div class="card greeting-bar">${avatarHtml('avatar-lg')}<div class="greeting-text"><strong>${esc(g.title)}</strong><span class="muted">${esc(g.line)}</span></div><div class="avatar-bubble hidden" id="avatarBubble" role="status">${esc(g.title)}. ${esc(g.line)}</div></div><div style="height:14px"></div>`}
 function viewDashboard(){const t=totals(),due=state.tasks.filter(x=>!x.done&&x.due&&x.due<=today());
  const views=state.content.reduce((a,c)=>a+(+c.views||0),0),shares=state.content.reduce((a,c)=>a+(+c.shares||0),0);
  const months={};state.transactions.forEach(x=>{const m=(x.date||today()).slice(0,7);months[m]=months[m]||{inc:0,exp:0};months[m][x.type==='income'?'inc':'exp']+=+x.amount||0});
- return `<div class="grid">
+ return `${greetingBarHtml()}<div class="grid">
   <div class="card"><div class="muted">Money In</div><div class="stat lime">${money(t.inc)}</div></div>
   <div class="card"><div class="muted">Money Out</div><div class="stat">${money(t.exp)}</div></div>
   <div class="card"><div class="muted">Profit (money left)</div><div class="stat ${t.profit>=0?'lime':'danger'}">${money(t.profit)}</div></div>
@@ -641,7 +649,8 @@ function viewSettings(){const st=settings;
   settingField('Accent colour',selSetting('accent',[['#b6ff00','Neon lime (default)'],['#00d4ff','Sky blue'],['#ffcc00','Gold'],['#ff6ec7','Pink'],['#7c5cff','Purple']]))+
   settingField('Font size',selSetting('fontSize',[['small','Small'],['normal','Normal'],['large','Large']]))+
   settingField('Density',selSetting('density',[['comfortable','Comfortable'],['compact','Compact']]))+
-  checkSetting('reduceAnimations','Reduce animations'))}
+  checkSetting('reduceAnimations','Reduce animations')+
+  checkSetting('showAvatar','Show assistant avatar (Preity + parrot)'))}
  ${card('Language & region','Key headings and greeting change language. Most detailed text stays English for now.',
   settingField('Language',selSetting('language',[['en','English'],['ta','Tamil — தமிழ்'],['si','Sinhala — සිංහල']]))+
   settingField('Currency display',selSetting('currency',[['LKR','LKR — Rs.'],['USD','USD — $']]))+
@@ -728,7 +737,7 @@ function bindViewEvents(){
    if(apiMode)await api('/state',{method:'PUT',body:JSON.stringify({state})});toast('Backup imported.');render()}catch(e){alert('Import failed: '+e.message)}};
  $$('[data-setting]').forEach(el=>{const apply=()=>{const k=el.dataset.setting;let v=el.value;
    if(el.dataset.settingType==='checkbox')v=el.checked;else if(el.dataset.settingType==='number')v=Number(el.value)||0;
-   updateSetting(k,v);toast('Setting saved.');if(['theme','accent','fontSize','density','privacyMode','currency','language'].includes(k))render()};
+   updateSetting(k,v);toast('Setting saved.');if(['theme','accent','fontSize','density','privacyMode','currency','language','showAvatar'].includes(k))render()};
   el.onchange=apply;if(el.tagName==='INPUT'&&el.type==='text')el.onblur=apply});
  const csvAll=$('#exportCsvAllBtn');if(csvAll)csvAll.onclick=()=>{['monthly','clients','content'].forEach(k=>downloadCSV(k))};
  const rs=$('#resetBtn');if(rs)rs.onclick=async()=>{if(!confirm('Reset to your main original data? This replaces current data on this device.'))return;state=seed();saveLocal();
