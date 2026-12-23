@@ -1,4 +1,4 @@
-const CACHE='azeem-os-v7-clean-avatar';
+const CACHE='azeem-os-v8-floating-avatar';
 const ASSETS=['./','index.html','assets/styles.css','assets/app.js','assets/icon.svg','assets/avatar.jpg','manifest.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys()

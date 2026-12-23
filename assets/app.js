@@ -186,6 +186,7 @@ let _navCache='';function renderNav(){if(_navCache===currentView&&$('#nav').inne
  const mob=$('#mobileNav');if(mob)mob.innerHTML=mobileTabsHtml();
  $$('#nav .nav-btn, #sideNav .nav-btn').forEach(b=>b.onclick=()=>{toggleSideMenu(false);gotoView(b.dataset.view)});
  $$('#mobileNav .tab-btn').forEach(b=>b.onclick=()=>{toggleSideMenu(false);gotoView(b.dataset.tab)});
+ initFloatAvatar();
  const mb=$('#menuBtn');if(mb)mb.classList.toggle('active',!MOBILE_TABS.some(([id])=>id===currentView))}
 function gotoView(view,focusCollection){toggleSideMenu(false);currentView=view;editing={};render();
  if(focusCollection)focusForm(focusCollection);else window.scrollTo({top:0,behavior:'smooth'})}
@@ -381,8 +382,8 @@ function avatarGreeting(){const h=new Date().getHours();const g=h<12?'Good morni
  return {title:`${g}, ${settings.profileName||'Azeem'}`,line}}
 function avatarHtml(cls){if(settings.showAvatar===false)return'';
  return `<button type="button" class="avatar-btn ${cls||''}" data-avatar-btn aria-label="Assistant avatar — tap for greeting"><span class="avatar-ring"><img src="assets/avatar.jpg" alt="Preity with her green parrot" width="512" height="512"></span></button>`}
-function greetingBarHtml(){if(settings.showAvatar===false)return'';const g=avatarGreeting();
- return `<div class="card greeting-bar">${avatarHtml('avatar-lg')}<div class="greeting-text"><strong>${esc(g.title)}</strong><span class="muted">${esc(g.line)}</span></div><div class="avatar-bubble hidden" id="avatarBubble" role="status">${esc(g.title)}. ${esc(g.line)}</div></div><div style="height:14px"></div>`}
+function greetingBarHtml(){const g=avatarGreeting();
+ return `<div class="card greeting-bar"><div class="greeting-text"><strong>${esc(g.title)}</strong><span class="muted">${esc(g.line)}</span></div></div><div style="height:14px"></div>`}
 function viewDashboard(){const t=totals(),due=state.tasks.filter(x=>!x.done&&x.due&&x.due<=today());
  const views=state.content.reduce((a,c)=>a+(+c.views||0),0),shares=state.content.reduce((a,c)=>a+(+c.shares||0),0);
  const months={};state.transactions.forEach(x=>{const m=(x.date||today()).slice(0,7);months[m]=months[m]||{inc:0,exp:0};months[m][x.type==='income'?'inc':'exp']+=+x.amount||0});
@@ -650,7 +651,8 @@ function viewSettings(){const st=settings;
   settingField('Font size',selSetting('fontSize',[['small','Small'],['normal','Normal'],['large','Large']]))+
   settingField('Density',selSetting('density',[['comfortable','Comfortable'],['compact','Compact']]))+
   checkSetting('reduceAnimations','Reduce animations')+
-  checkSetting('showAvatar','Show assistant avatar (Preity + parrot)'))}
+  checkSetting('showAvatar','Show assistant avatar (Preity + parrot)')+
+  `<div class="setting-field"><span>Floating avatar</span><button type="button" class="btn" id="resetAvatarPos">Reset avatar position</button><small class="muted">She floats over the app. Drag her anywhere — she snaps to the side and remembers her place. Tap her for a greeting.</small></div>`)}
  ${card('Language & region','Key headings and greeting change language. Most detailed text stays English for now.',
   settingField('Language',selSetting('language',[['en','English'],['ta','Tamil — தமிழ்'],['si','Sinhala — සිංහල']]))+
   settingField('Currency display',selSetting('currency',[['LKR','LKR — Rs.'],['USD','USD — $']]))+
@@ -698,7 +700,7 @@ const RENDER={dashboard:viewDashboard,money:viewMoney,crm:viewCrm,projects:viewP
 function render(){renderNav();const v=VIEWS.find(x=>x[0]===currentView);
  $('#pageTitle').textContent=v[2];$('#pageSub').textContent=v[3];
  $('#view').innerHTML=RENDER[currentView]();pendingPrefill=null;
- bindCrud();bindViewEvents();updateBell()}
+ bindCrud();bindViewEvents();updateBell();syncFloatAvatar()}
 function bindGoto(scope){(scope||document).querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{
  closePanels();gotoView(b.dataset.goto,b.dataset.focus||null)})}
 function bindViewEvents(){
@@ -745,6 +747,7 @@ function bindViewEvents(){
  const ca=$('#clearAllBtn');if(ca)ca.onclick=async()=>{if(!confirm('Clear ALL data on this device? Export a backup first.'))return;
   COLLECTIONS.forEach(c=>state[c]=[]);saveLocal();
   if(apiMode)await api('/state',{method:'PUT',body:JSON.stringify({state})});render();toast('All data cleared.')};
+ const rap=$('#resetAvatarPos');if(rap)rap.onclick=()=>{resetAvatarPosition();toast('Avatar position reset.')};
  const ib=$('#installBtn');if(ib)ib.onclick=async()=>{if(window._installPrompt){window._installPrompt.prompt()}else toast('Use browser menu → Add to Home screen / Install app.')}}
 async function uploadDocument(){const f=$('#docFile').files[0];if(!f){toast('Choose a file first.');return}
  const item={id:uid(),name:f.name,category:$('#docCategory').value,date:today(),size:(f.size/1024).toFixed(1)+' KB',notes:apiMode?'Uploaded to R2.':'Demo metadata only — file itself stays on your device.'};
@@ -756,7 +759,8 @@ async function uploadDocument(){const f=$('#docFile').files[0];if(!f){toast('Cho
 /* ---------- Notifications bell + panel ---------- */
 function updateBell(){if(!HAS_DOM)return;const badge=$('#bellBadge');if(!badge||!state)return;
  const n=reminders().length;badge.textContent=n;badge.classList.toggle('hidden',n===0);
- const btn=$('#bellBtn');if(btn)btn.setAttribute('aria-label',n?`Reminders: ${n} need attention`:'Reminders: all clear')}
+ const btn=$('#bellBtn');if(btn)btn.setAttribute('aria-label',n?`Reminders: ${n} need attention`:'Reminders: all clear');
+ syncFloatBadge()}
 function toggleBellPanel(force){const panel=$('#bellPanel');if(!panel)return;
  const show=force!=null?force:panel.classList.contains('hidden');
  if(show){const r=reminders();
@@ -767,6 +771,191 @@ function toggleBellPanel(force){const panel=$('#bellPanel');if(!panel)return;
   panel.classList.remove('hidden');bindGoto(panel);
   const c=$('#bellClose');if(c)c.onclick=()=>toggleBellPanel(false);}
  else panel.classList.add('hidden')}
+
+/* ---------- Floating avatar overlay (drag her anywhere) ---------- */
+const AVATAR_POS_KEY='azeem_os_avatar_pos_v1';
+function avatarSizeFor(vw){return vw<=760?64:76}
+function avatarBottomReserve(vw){return vw<=760?168:96} /* keep snapped avatar clear of floating tile + quick-add */
+function clampAvatarPos(x,y,vw,vh,size,bottomReserve){
+ const m=8,maxX=Math.max(m,vw-size-m),maxY=Math.max(m,vh-size-(bottomReserve||0));
+ return {x:Math.min(Math.max(x,m),maxX),y:Math.min(Math.max(y,m),maxY)}}
+function snapAvatarPos(x,y,vw,vh,size){
+ const reserve=avatarBottomReserve(vw),c=clampAvatarPos(x,y,vw,vh,size,reserve);
+ const side=(c.x+size/2)<vw/2?'left':'right';
+ return {x:side==='left'?12:Math.max(12,vw-size-12),y:c.y,side}}
+function avatarDefaultPos(vw,vh,size){
+ return snapAvatarPos(vw,Math.max(12,vh-size-avatarBottomReserve(vw)-8),vw,vh,size)}
+function loadAvatarPos(){try{const p=JSON.parse(localStorage.getItem(AVATAR_POS_KEY));
+ if(p&&isFinite(p.x)&&isFinite(p.y))return{x:+p.x,y:+p.y,side:p.side==='left'?'left':'right'}}catch(e){}return null}
+function saveAvatarPos(pos){try{localStorage.setItem(AVATAR_POS_KEY,JSON.stringify(pos))}catch(e){}return pos}
+let floatPos=null,floatDragging=false,floatBubbleTimer=null,floatLastView=null,floatSleepTimer=null,floatLongTimer=null,floatLongPressed=false;
+let floatPerched=false,floatPerchTimer=null,floatPerchIndex=0;
+function later(fn,ms){const t=setTimeout(fn,ms);if(t&&t.unref)t.unref();return t}
+function floatViewport(){const w=typeof window!=='undefined'?window:{};
+ return {vw:w.innerWidth||390,vh:w.innerHeight||844}}
+function placeFloatAvatar(pos,animate){const el=$('#floatAvatar');if(!el)return;
+ floatPos=pos;
+ if(el.classList){el.classList.toggle('snapping',!!animate)}
+ if(el.style)el.style.transform=`translate3d(${Math.round(pos.x)}px,${Math.round(pos.y)}px,0)`;
+ positionFloatBubble()}
+function positionFloatBubble(){const el=$('#floatAvatar'),b=$('#floatBubble');
+ if(!el||!b||!floatPos||!el.classList)return;
+ const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
+ el.classList.toggle('bubble-left',floatPos.x+size/2>vw/2);
+ el.classList.toggle('bubble-up',floatPos.y>vh/2)}
+function hideFloatBubble(){const b=$('#floatBubble');if(b&&b.classList)b.classList.add('hidden');
+ if(floatBubbleTimer){clearTimeout(floatBubbleTimer);floatBubbleTimer=null}}
+function showFloatBubble(){const b=$('#floatBubble');if(!b)return;
+ const g=avatarGreeting();
+ b.innerHTML=`<strong>${esc(g.title)}</strong><span>${esc(g.line)}</span>`;
+ if(b.classList)b.classList.remove('hidden');positionFloatBubble();
+ if(floatBubbleTimer)clearTimeout(floatBubbleTimer);
+ floatBubbleTimer=later(hideFloatBubble,5200)}
+function twirlFloatAvatar(){const el=$('#floatAvatar');if(!el||!el.classList)return;
+ el.classList.remove('twirling');void(el.offsetWidth||0);el.classList.add('twirling');
+ later(()=>{if(el.classList)el.classList.remove('twirling')},950)}
+function hideFloatMenu(){const m=$('#floatMenu');if(m&&m.classList)m.classList.add('hidden');
+ if(floatLongTimer){clearTimeout(floatLongTimer);floatLongTimer=null}}
+function showFloatMenu(){hideFloatBubble();const m=$('#floatMenu');
+ if(m&&m.classList)m.classList.remove('hidden');positionFloatBubble()}
+function wakeFloatAvatar(){const el=$('#floatAvatar');
+ if(el&&el.classList)el.classList.remove('sleeping');
+ if(floatSleepTimer)clearTimeout(floatSleepTimer);
+ floatSleepTimer=later(()=>{const e2=$('#floatAvatar');
+  if(e2&&e2.classList&&!floatDragging)e2.classList.add('sleeping')},90000)}
+function syncFloatBadge(){const el=$('#floatAvatar'),b=$('#floatBadge');
+ if(!el||!b||!state)return;let n=0;try{n=reminders().length}catch(e){}
+ if(el.classList)el.classList.toggle('has-reminder',n>0);
+ b.textContent=n>9?'9+':String(n);
+ if(b.classList)b.classList.toggle('hidden',n===0);
+ if(el.setAttribute)el.setAttribute('aria-label',
+  'Preity avatar — drag to move her anywhere, tap for greeting, long-press for options'+
+  (n?`. ${n} reminder${n>1?'s':''} need attention`:''))}
+function perchTarget(rect,vw,vh,size,side){
+ const x=side==='left'?rect.left+14:rect.right-size-14;
+ const y=rect.top-size*0.62; /* sit on the card's top edge, mostly above it */
+ if(y<8||rect.top>vh-avatarBottomReserve(vw))return null;
+ const c=clampAvatarPos(x,y,vw,vh,size,8);
+ return {x:c.x,y:c.y,side:side==='left'?'left':'right',perched:true}}
+function floatReduceMotion(){if(settings.reduceAnimations)return true;
+ try{return typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function cancelPerch(reschedule){const el=$('#floatAvatar');
+ floatPerched=false;
+ if(el&&el.classList)el.classList.remove('perched','perch-move');
+ if(floatPerchTimer){clearTimeout(floatPerchTimer);floatPerchTimer=null}
+ if(reschedule)schedulePerch()}
+function schedulePerch(){if(floatPerchTimer)clearTimeout(floatPerchTimer);
+ if(settings.showAvatar===false||floatReduceMotion())return;
+ floatPerchTimer=later(doPerch,floatPerched?17000:14000)}
+function doPerch(){const el=$('#floatAvatar');
+ if(!el||floatDragging||settings.showAvatar===false||floatReduceMotion())return;
+ if(el.classList&&el.classList.contains('sleeping')){schedulePerch();return}
+ const app=$('#app');if(app&&app.classList&&app.classList.contains('hidden'))return;
+ const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
+ let nodes=[];try{nodes=$$('#view .card, #view h3')}catch(e){}
+ const cands=[];
+ nodes.forEach(n=>{if(!n.getBoundingClientRect)return;const r=n.getBoundingClientRect();
+  if(r.width>180&&r.top>76&&r.top<vh-avatarBottomReserve(vw)&&r.bottom>90)cands.push(r)});
+ if(!cands.length){schedulePerch();return}
+ floatPerchIndex=(floatPerchIndex+1)%cands.length;
+ const rect=cands[floatPerchIndex];
+ const side=floatPerchIndex%2?'left':'right';
+ const pos=perchTarget(rect,vw,vh,size,side);
+ if(!pos){schedulePerch();return}
+ floatPerched=true;hideFloatBubble();hideFloatMenu();
+ if(el.classList){el.classList.add('perch-move');el.classList.remove('snapping')}
+ placeFloatAvatar(pos,false);
+ later(()=>{if(el.classList&&floatPerched){
+  el.classList.remove('perch-move');el.classList.add('perched')}},980);
+ schedulePerch()}
+function syncFloatAvatar(){const el=$('#floatAvatar');if(!el)return;
+ const show=settings.showAvatar!==false;
+ if(el.classList)el.classList.toggle('hidden',!show);
+ if(!show){hideFloatBubble();return}
+ const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
+ if(!floatPos)floatPos=loadAvatarPos()||avatarDefaultPos(vw,vh,size);
+ if(!floatDragging)placeFloatAvatar(snapAvatarPos(floatPos.x,floatPos.y,vw,vh,size),false);
+ syncFloatBadge();
+ if(floatLastView!==null&&floatLastView!==currentView&&el.classList){
+  el.classList.remove('hop');void(el.offsetWidth||0);el.classList.add('hop');
+  later(()=>{if(el.classList)el.classList.remove('hop')},650);wakeFloatAvatar();cancelPerch(true)}
+ floatLastView=currentView}
+function resetAvatarPosition(){cancelPerch(false);const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
+ const pos=avatarDefaultPos(vw,vh,size);saveAvatarPos(pos);placeFloatAvatar(pos,true);return pos}
+function initFloatAvatar(){const el=$('#floatAvatar');if(!el||!el.addEventListener)return;
+ let startX=0,startY=0,origX=0,origY=0,moved=0,startT=0,pointerId=null;
+ el.addEventListener('pointerdown',e=>{
+  if(e.button!=null&&e.button!==0)return;
+  const {vw}=floatViewport();void vw;
+  floatDragging=false;moved=0;startT=Date.now();pointerId=e.pointerId;
+  startX=e.clientX;startY=e.clientY;floatLongPressed=false;wakeFloatAvatar();cancelPerch(false);
+  origX=floatPos?floatPos.x:0;origY=floatPos?floatPos.y:0;
+  if(floatLongTimer)clearTimeout(floatLongTimer);
+  floatLongTimer=later(()=>{if(!floatDragging&&moved<8){
+   floatLongPressed=true;showFloatMenu();
+   if(typeof navigator!=='undefined'&&navigator.vibrate){try{navigator.vibrate(18)}catch(err){}}}},560);
+  if(el.setPointerCapture&&e.pointerId!=null){try{el.setPointerCapture(e.pointerId)}catch(err){}}
+  if(e.preventDefault)e.preventDefault()});
+ el.addEventListener('pointermove',e=>{
+  if(pointerId==null||(e.pointerId!=null&&e.pointerId!==pointerId))return;
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  moved=Math.max(moved,Math.hypot(dx,dy));
+  if(moved<6&&!floatDragging)return;
+  if(floatLongPressed)return;
+  if(!floatDragging){floatDragging=true;hideFloatBubble();hideFloatMenu();
+   if(el.classList){el.classList.add('dragging');el.classList.remove('snapping','hop')}}
+  if(el.style)el.style.setProperty('--drag-tilt',
+   Math.max(-10,Math.min(10,dx*0.045))+'deg');
+  const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
+  placeFloatAvatar(clampAvatarPos(origX+dx,origY+dy,vw,vh,size,8),false);
+  if(e.preventDefault)e.preventDefault()});
+ const finish=e=>{
+  if(pointerId==null)return;
+  if(floatLongTimer){clearTimeout(floatLongTimer);floatLongTimer=null}
+  const wasDragging=floatDragging;pointerId=null;floatDragging=false;
+  if(el.classList)el.classList.remove('dragging');
+  if(el.style)el.style.setProperty('--drag-tilt','0deg');
+  if(floatLongPressed){floatLongPressed=false;return}
+  const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
+  if(wasDragging&&floatPos){
+   const pos=snapAvatarPos(floatPos.x,floatPos.y,vw,vh,size);
+   saveAvatarPos(pos);placeFloatAvatar(pos,true);
+   if(el.classList){el.classList.remove('landed');void(el.offsetWidth||0);
+    later(()=>{if(el.classList)el.classList.add('landed')},330);
+    later(()=>{if(el.classList)el.classList.remove('landed','snapping')},900)}}
+  else if(moved<6&&Date.now()-startT<600){
+   const b=$('#floatBubble');
+   if(b&&b.classList&&!b.classList.contains('hidden'))hideFloatBubble();
+   else{wakeFloatAvatar();twirlFloatAvatar();showFloatBubble()}
+  schedulePerch()}};
+ el.addEventListener('pointerup',finish);
+ el.addEventListener('pointercancel',finish);
+ el.addEventListener('keydown',e=>{
+  const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();twirlFloatAvatar();showFloatBubble();return}
+  const step=e.shiftKey?48:16;let{x,y}=floatPos||avatarDefaultPos(vw,vh,size);
+  if(e.key==='ArrowLeft')x-=step;else if(e.key==='ArrowRight')x+=step;
+  else if(e.key==='ArrowUp')y-=step;else if(e.key==='ArrowDown')y+=step;else return;
+  e.preventDefault();const pos=snapAvatarPos(x,y,vw,vh,size);
+  saveAvatarPos(pos);placeFloatAvatar(pos,true)});
+ const hideBtn=$('#floatHideBtn'),resetBtn=$('#floatResetBtn'),closeBtn=$('#floatCloseBtn');
+ if(hideBtn)hideBtn.onclick=e=>{e.stopPropagation();hideFloatMenu();
+  updateSetting('showAvatar',false);syncFloatAvatar();
+  toast('Avatar hidden. Turn her back on in Settings → Appearance.')};
+ if(resetBtn)resetBtn.onclick=e=>{e.stopPropagation();hideFloatMenu();
+  resetAvatarPosition();twirlFloatAvatar();toast('Avatar position reset.')};
+ if(closeBtn)closeBtn.onclick=e=>{e.stopPropagation();hideFloatMenu()};
+ document.addEventListener('pointerdown',e=>{
+  const inside=el.contains&&el.contains(e.target);
+  const b=$('#floatBubble');
+  if(b&&b.classList&&!b.classList.contains('hidden')&&e.target!==el&&!inside)
+   hideFloatBubble();
+  const m=$('#floatMenu');
+  if(m&&m.classList&&!m.classList.contains('hidden')&&!inside)hideFloatMenu()});
+ wakeFloatAvatar();schedulePerch();
+ if(typeof window!=='undefined'&&window.addEventListener)
+  window.addEventListener('resize',()=>syncFloatAvatar());
+ syncFloatAvatar()}
 
 /* ---------- Quick-add floating button ---------- */
 const QUICK_ADD={
@@ -892,4 +1081,5 @@ if(HAS_DOM&&$('#loginForm'))init();
 globalThis.AzeemOS={COLLECTIONS,VIEWS,MOBILE_TABS,SIDE_GROUPS,sideMenuHtml,mobileTabsHtml,toggleSideMenu,RENDER,seed,totalsOf,invoiceTotal,isValidDateStr,validateItem,
  removeItem,restoreItem,searchAll,calendarEvents,monthlyProfitReport,clientReport,contentReport,
  toCSV,reportCSV,remindersOf,parseCommand,typeLabel,stageLabel,
- _setState:s=>{state=s},_getState:()=>state,_setView:v=>{currentView=v},settings:()=>settings,updateSetting,applySettings,loadSettings,DEFAULT_SETTINGS,SETTINGS_KEY,LS_KEY};
+ _setState:s=>{state=s},_getState:()=>state,_setView:v=>{currentView=v},settings:()=>settings,updateSetting,applySettings,loadSettings,DEFAULT_SETTINGS,SETTINGS_KEY,LS_KEY,
+ AVATAR_POS_KEY,avatarSizeFor,avatarBottomReserve,clampAvatarPos,snapAvatarPos,avatarDefaultPos,loadAvatarPos,saveAvatarPos,avatarGreeting,greetingBarHtml,perchTarget};

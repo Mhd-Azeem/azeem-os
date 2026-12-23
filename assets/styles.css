@@ -368,3 +368,110 @@ html[data-reduce-motion="1"] .avatar-ring{animation:none!important}
 .avatar-ring img{object-position:50% 50%}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2c2c2c;border-radius:99px}
 html[data-theme="light"] ::-webkit-scrollbar-thumb{background:#cfd6c4}
+
+/* ===== v8: floating avatar overlay — drag her anywhere =====
+   Real photo only (assets/avatar.jpg): breathing / sway / soft twirl are
+   whole-image transforms, face and body are never redrawn or stretched. */
+.float-avatar{position:fixed;left:0;top:0;z-index:42;width:76px;height:76px;
+ cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
+ user-select:none;-webkit-user-select:none;perspective:600px;outline:none}
+.float-avatar:focus-visible .float-ring{box-shadow:0 0 0 3px var(--bg,#050505),0 0 0 6px var(--lime),0 14px 30px rgba(0,0,0,.45)}
+.float-avatar.snapping{transition:transform .38s cubic-bezier(.22,1,.36,1)}
+.float-avatar.dragging{cursor:grabbing}
+.float-inner{display:block;width:100%;height:100%;transform-style:preserve-3d}
+.float-avatar.twirling .float-inner{animation:avatarTapTwirl .92s cubic-bezier(.22,1,.36,1)}
+.float-ring{width:76px;height:76px;animation:avatarIdle 9s ease-in-out infinite}
+.float-avatar.dragging .float-ring{animation-play-state:paused}
+.float-ring img{pointer-events:none;-webkit-user-drag:none}
+@keyframes avatarIdle{
+ 0%,100%{transform:translate(0,0) rotate(0deg) rotateY(0deg) scale(1)}
+ 18%{transform:translate(1px,-4px) rotate(-1.6deg) rotateY(0deg) scale(1.035)}
+ 36%{transform:translate(3px,-1px) rotate(1.4deg) rotateY(0deg) scale(1.012)}
+ 52%{transform:translate(0,-5px) rotate(-1deg) rotateY(0deg) scale(1.04)}
+ 68%{transform:translate(-3px,-2px) rotate(1.6deg) rotateY(0deg) scale(1.015)}
+ 78%{transform:translate(0,-4px) rotate(0deg) rotateY(0deg) scale(1.03)}
+ 88%{transform:translate(0,-6px) rotate(0deg) rotateY(180deg) scale(1.03)}
+ 97%,100%{transform:translate(0,0) rotate(0deg) rotateY(360deg) scale(1)}}
+@keyframes avatarTapTwirl{
+ 0%{transform:translateY(0) rotateY(0deg) scale(1)}
+ 45%{transform:translateY(-9px) rotateY(180deg) scale(1.06)}
+ 100%{transform:translateY(0) rotateY(360deg) scale(1)}}
+.float-bubble{position:absolute;left:calc(100% + 12px);top:2px;width:max-content;
+ max-width:min(248px,calc(100vw - 116px));pointer-events:none;
+ background:var(--panel2);color:var(--text);border:1px solid rgba(182,255,0,.5);
+ border-radius:16px;padding:11px 13px;box-shadow:0 16px 40px rgba(0,0,0,.5);
+ display:flex;flex-direction:column;gap:2px;font-size:.9rem;line-height:1.4}
+.float-bubble span{color:var(--muted);font-size:.86rem}
+.float-avatar.bubble-left .float-bubble{left:auto;right:calc(100% + 12px)}
+.float-avatar.bubble-up .float-bubble{top:auto;bottom:2px}
+html[data-theme="light"] .float-bubble{background:#fff;box-shadow:0 16px 40px rgba(30,45,10,.22)}
+html[data-show-avatar="0"] .float-avatar{display:none!important}
+html[data-show-avatar="0"] .greeting-bar{display:flex!important}
+html[data-reduce-motion="1"] .float-ring,html[data-reduce-motion="1"] .float-avatar.twirling .float-inner{animation:none!important}
+html[data-reduce-motion="1"] .float-avatar.snapping{transition:none}
+@media(prefers-reduced-motion:reduce){
+ .float-ring,.float-avatar.twirling .float-inner{animation:none!important}
+ .float-avatar.snapping{transition:none}}
+@media(max-width:760px){
+ .float-avatar,.float-ring{width:64px;height:64px}}
+@media print{.float-avatar{display:none!important}}
+
+/* ===== v8.1: extra avatar animations (effects only, photo unchanged) ===== */
+.float-avatar.snapping{transition:transform .42s cubic-bezier(.34,1.45,.64,1)}
+.float-wiggle{display:block;width:100%;height:100%}
+.float-avatar.has-reminder .float-wiggle{animation:avatarWiggle 6s ease-in-out infinite}
+@keyframes avatarWiggle{0%,86%,100%{transform:rotate(0deg)}
+ 89%{transform:rotate(-4deg)}92%{transform:rotate(4deg)}
+ 95%{transform:rotate(-2.5deg)}98%{transform:rotate(1.5deg)}}
+.float-avatar.dragging .float-inner{transform:rotate(var(--drag-tilt,0deg)) scale(1.09);
+ transition:transform .18s ease}
+.float-avatar.landed .float-inner{animation:avatarLand .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes avatarLand{0%{transform:scale(1.08,.92)}45%{transform:scale(.96,1.05)}
+ 75%{transform:scale(1.02,.99)}100%{transform:scale(1,1)}}
+.float-avatar.hop .float-inner{animation:avatarHop .62s cubic-bezier(.22,1,.36,1)}
+@keyframes avatarHop{0%{transform:translateY(0) scale(1)}
+ 35%{transform:translateY(-13px) scale(1.04)}70%{transform:translateY(1px) scale(.98,1.02)}
+ 100%{transform:translateY(0) scale(1)}}
+.float-ring{box-shadow:0 0 0 3px rgba(182,255,0,.16),0 0 22px rgba(182,255,0,.28),0 14px 30px rgba(0,0,0,.42)}
+.float-badge{position:absolute;z-index:3;top:-3px;right:-3px;min-width:21px;height:21px;
+ padding:0 5px;border-radius:99px;background:#ffcc00;color:#171200;border:2px solid #0a0a0a;
+ display:grid;place-items:center;font-size:.68rem;font-weight:900;line-height:1;
+ box-shadow:0 4px 12px rgba(0,0,0,.4);pointer-events:none}
+.float-sleep{position:absolute;z-index:2;top:-8px;right:0;color:var(--muted);
+ font-weight:900;font-size:15px;opacity:0;pointer-events:none}
+.float-avatar.sleeping .float-ring{animation-duration:15s;
+ filter:saturate(.82) brightness(.9);
+ box-shadow:0 0 0 3px rgba(182,255,0,.06),0 0 8px rgba(182,255,0,.10),0 10px 22px rgba(0,0,0,.35)}
+.float-avatar.sleeping .float-avatar.sleeping .float-sleep{animation:sleepZ 3.4s ease-in-out infinite}
+@keyframes sleepZ{0%,100%{opacity:.25;transform:translateY(2px) scale(.85)}
+ 50%{opacity:.9;transform:translateY(-5px) scale(1.12)}}
+.float-menu{position:absolute;left:calc(100% + 12px);top:0;width:168px;z-index:4;
+ background:var(--panel2);border:1px solid rgba(182,255,0,.5);border-radius:16px;
+ padding:7px;box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:3px}
+.float-menu button{min-height:42px;border:none;border-radius:11px;background:transparent;
+ color:var(--text);font:inherit;font-weight:700;text-align:left;padding:9px 11px;cursor:pointer}
+.float-menu button:hover,.float-menu button:focus-visible{background:rgba(182,255,0,.15)}
+.float-avatar.bubble-left .float-menu{left:auto;right:calc(100% + 12px)}
+.float-avatar.bubble-up .float-menu{top:auto;bottom:0}
+html[data-theme="light"] .float-menu{background:#fff;box-shadow:0 16px 40px rgba(30,45,10,.22)}
+html[data-theme="light"] .float-badge{border-color:#fff}
+html[data-reduce-motion="1"] .float-wiggle,html[data-reduce-motion="1"] .float-inner,
+html[data-reduce-motion="1"] .float-sleep{animation:none!important}
+html[data-reduce-motion="1"] @media(prefers-reduced-motion:reduce){
+ .float-wiggle,.float-inner,.float-sleep{animation:none!important}
+}}
+
+/* v8.2: subtle glow pulse + perch/sitting on card edges */
+.float-ring{animation:avatarIdle 9s ease-in-out infinite,avatarGlow 3.8s ease-in-out infinite}
+@keyframes avatarGlow{0%,100%{box-shadow:0 0 0 3px rgba(182,255,0,.13),0 0 14px rgba(182,255,0,.16),0 14px 30px rgba(0,0,0,.42)}
+ 50%{box-shadow:0 0 0 5px rgba(182,255,0,.07),0 0 26px rgba(182,255,0,.34),0 16px 32px rgba(0,0,0,.44)}}
+.float-avatar.perch-move{transition:transform .95s cubic-bezier(.22,1,.36,1)}
+.float-avatar.perched .float-inner{animation:avatarPerch 3.6s ease-in-out infinite}
+@keyframes avatarPerch{0%,100%{transform:translateY(0) scale(1.02,.965)}
+ 50%{transform:translateY(-3px) scale(1.005,.985)}}
+.float-avatar.perched .float-ring{animation-duration:11s,4.6s}
+html[data-reduce-motion="1"] .float-avatar.perched .float-inner{animation:none!important}
+html[data-reduce-motion="1"] .float-avatar.perch-move{transition:none}
+@media(prefers-reduced-motion:reduce){
+ .float-avatar.perched .float-inner{animation:none!important}
+ .float-avatar.perch-move{transition:none}}

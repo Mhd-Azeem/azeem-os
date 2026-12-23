@@ -60,6 +60,15 @@
     <button class="btn" data-quick="content">＋ Content idea</button>
   </div>
   <button id="quickBtn" class="quick-fab" aria-label="Quick add">+</button>
+  <div id="floatAvatar" class="float-avatar" role="button" tabindex="0" aria-label="Preity avatar — drag to move her anywhere, tap for greeting, long-press for options">
+    <span class="float-wiggle"><span class="float-inner"><span class="avatar-ring float-ring"><img src="assets/avatar.jpg" alt="Preity in blue lehenga with her green parrot" width="512" height="512" draggable="false"></span><span id="floatBadge" class="float-badge hidden" aria-hidden="true"></span><span class="float-sleep" aria-hidden="true">z</span></span></span>
+    <div id="floatBubble" class="float-bubble hidden" role="status"></div>
+    <div id="floatMenu" class="float-menu hidden" role="menu" aria-label="Avatar options">
+      <button type="button" id="floatHideBtn">Hide avatar</button>
+      <button type="button" id="floatResetBtn">Reset position</button>
+      <button type="button" id="floatCloseBtn">Close</button>
+    </div>
+  </div>
 </div>
 <div id="welcomeModal" class="modal-overlay hidden"></div>
 <div id="printArea"></div>
