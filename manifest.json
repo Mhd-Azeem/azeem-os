@@ -1,0 +1,15 @@
+{
+  "name": "LMS \u2014 Learning System \u2014 AZ TechNova",
+  "short_name": "LMS \u2014 Learning System",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LMS — Learning System — AZ TechNova</title>
+<meta name="description" content="Courses, lessons, students, quizzes & certificates. Starter system by AZ TechNova. Demo data is labelled SAMPLE.">
+<meta name="theme-color" content="#050505">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/styles.css">
+</head><body>
+<div id="login" class="login">
+  <div class="login-card">
+    <div class="logo">AZ<span>LMS</span></div>
+    <h1>LMS — Learning System</h1><p>Courses, lessons, students, quizzes & certificates · AZ TechNova</p>
+    <form id="loginForm">
+      <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="Enter password" required></label>
+      <button class="btn primary big" type="submit">Open system</button>
+      <p id="loginError" class="error"></p>
+    </form>
+    <p class="muted small">Demo mode: data is saved only in this browser (localStorage). Temporary demo password is in the README — change it in Settings. Sample data is labelled SAMPLE.</p>
+  </div>
+</div>
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo small-logo">AZ<span>LMS</span></div><div><strong>LMS — Learning System</strong><small>Courses, lessons, students, quizzes & certificates</small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><span class="badge">DEMO · SAMPLE</span><button id="logoutBtn" class="btn ghost">Lock</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><h2 id="pageTitle">Dashboard</h2><p id="pageSub" class="muted"></p></div>
+      <div class="topbar-actions">
+        <select id="roleSel" aria-label="View as role"></select>
+        <select id="langSel" aria-label="Language"></select>
+        <button id="logoutBtn2" class="btn ghost">Lock</button>
+      </div>
+    </header>
+    <div id="toast" class="toast hidden"></div>
+    <section id="view"></section>
+    <footer class="muted small">LMS — Learning System · Branch: <strong>system-lms</strong> · Black / neon lime / white / silver · AZ TechNova starter — sample data is labelled SAMPLE until you replace it.</footer>
+  </main>
+  <nav id="mobileNav" class="mobile-nav"></nav>
+</div>
+<div id="printArea"></div>
+<script src="assets/app.js"></script>
+</body></html>
