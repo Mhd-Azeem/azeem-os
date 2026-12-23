@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Azeem OS v2 — Advanced Personal System</title>
+<meta name="description" content="Azeem OS v2: money in & out, clients, projects, invoices, tasks, calendar, content, reports, search and reminders for Azeem / AZ TechNova.">
+<meta name="theme-color" content="#050505">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/styles.css">
+</head><body>
+<div id="login" class="login">
+  <div class="login-card">
+    <div class="logo">AZ<span>OS</span></div>
+    <h1>Azeem OS</h1><p>Advanced Personal System v2 · AZ TechNova</p>
+    <form id="loginForm">
+      <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="Enter password" required></label>
+      <button class="btn primary big" type="submit">Open Azeem OS</button>
+      <p id="loginError" class="error"></p>
+    </form>
+    <p class="muted small" id="modeNote">Checking connection…</p>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo small-logo">AZ<span>OS</span></div><div><strong>Azeem OS</strong><small>Personal System v2</small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><span id="modeBadge" class="badge">DEMO</span><button id="logoutBtn" class="btn ghost">Lock</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><h2 id="pageTitle">Dashboard</h2><p id="pageSub" class="muted"></p></div>
+      <div class="topbar-actions">
+        <div class="command-wrap">
+          <input id="commandInput" placeholder='Command: "add expense 2500 food" · "task call client tomorrow" · "search Halid"'>
+          <button id="commandBtn" class="btn primary">Run</button>
+        </div>
+        <button id="bellBtn" class="btn bell-btn" aria-label="Reminders">🔔<span id="bellBadge" class="bell-badge hidden">0</span></button>
+      </div>
+    </header>
+    <div id="bellPanel" class="bell-panel hidden"></div>
+    <div id="toast" class="toast hidden"></div>
+    <section id="view"></section>
+    <footer class="muted small">Azeem OS v2 · Black / neon lime / white / silver · Your main original data. Press ? for Help, / to search, n to quick-add.</footer>
+  </main>
+  <nav id="mobileNav" class="mobile-nav"></nav>
+  <div id="quickMenu" class="quick-menu hidden">
+    <button class="btn" data-quick="money-in">＋ Money In</button>
+    <button class="btn" data-quick="money-out">＋ Money Out</button>
+    <button class="btn" data-quick="task">＋ Task</button>
+    <button class="btn" data-quick="client">＋ Client</button>
+    <button class="btn" data-quick="project">＋ Project</button>
+    <button class="btn" data-quick="content">＋ Content idea</button>
+  </div>
+  <button id="quickBtn" class="quick-fab" aria-label="Quick add">+</button>
+</div>
+<div id="welcomeModal" class="modal-overlay hidden"></div>
+<div id="printArea"></div>
+<script>try{var _s=JSON.parse(localStorage.getItem("azeem_os_settings_v1")||"{}");var _t=_s.theme==="light"?"light":_s.theme==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):"dark";document.documentElement.dataset.theme=_t;if(_s.accent)document.documentElement.style.setProperty("--lime",_s.accent)}catch(e){}</script>
+<script src="assets/app.js"></script>
+</body></html>

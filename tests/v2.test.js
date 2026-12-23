@@ -1,0 +1,335 @@
+'use strict';
+/* Headless Node test harness for Azeem OS v2.
+   Run: node tests/v2.test.js
+   Loads assets/app.js in a vm with a minimal localStorage stub (no DOM),
+   then exercises every view render + the pure helpers. */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const code = fs.readFileSync(path.join(__dirname, '..', 'assets', 'app.js'), 'utf8');
+const store = {};
+const sandbox = {
+  console, setTimeout, clearTimeout,
+  localStorage: {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: k => { delete store[k]; },
+  },
+  navigator: {},
+};
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(code, sandbox, { filename: 'assets/app.js' });
+const A = sandbox.AzeemOS;
+assert(A, 'AzeemOS helpers exported');
+
+let passed = 0;
+function check(name, fn) {
+  try { fn(); passed++; console.log('  ok -', name); }
+  catch (e) { console.error('  FAIL -', name, '\n   ', e.message); process.exitCode = 1; }
+}
+const eq=(a,b)=>assert.strictEqual(JSON.stringify(a),JSON.stringify(b));
+const today = new Date().toISOString().slice(0, 10);
+const emptyState = () => Object.fromEntries(A.COLLECTIONS.map(c => [c, []]));
+
+console.log('Views render (seed data):');
+A._setState(A.seed());
+for (const [id] of A.VIEWS) {
+  check('view: ' + id, () => {
+    const html = A.RENDER[id]();
+    assert.strictEqual(typeof html, 'string');
+    assert(html.length > 100, 'html too short: ' + html.length);
+  });
+}
+check('dashboard shows plain labels + original data, no SAMPLE', () => {
+  const html = A.RENDER.dashboard();
+  assert(html.includes('Money In') && html.includes('Who owes me'));
+  assert(!html.includes('SAMPLE'));
+  assert(html.includes('Halid'));
+});
+check('money view keeps income/expense values with plain labels', () => {
+  const html = A.RENDER.money();
+  assert(html.includes('value="income"') && html.includes('Money In'));
+  assert(html.includes('value="expense"') && html.includes('Money Out'));
+});
+check('advance pending wording preserved (not received)', () => {
+  assert(A.RENDER.projects().includes('not received'));
+  assert(A.RENDER.invoices().includes('not received'));
+});
+
+console.log('Views render (empty data -> friendly empty states):');
+A._setState(emptyState());
+for (const [id] of A.VIEWS) {
+  check('empty view: ' + id, () => {
+    const html = A.RENDER[id]();
+    assert(html.length > 100);
+  });
+}
+check('empty states have explanation + add button', () => {
+  assert(A.RENDER.money().includes('empty-state'));
+  assert(A.RENDER.crm().includes('Add a client'));
+  assert(A.RENDER.calendar().includes('Nothing due this month'));
+  assert(A.RENDER.reports().includes('Export CSV'));
+  assert(A.RENDER.search().includes('Type something to search'));
+});
+
+console.log('Totals / reminders:');
+check('totals math', () => {
+  const s = emptyState();
+  s.transactions = [
+    { type: 'income', amount: 10000 }, { type: 'income', amount: 5000 },
+    { type: 'expense', amount: 2500 }];
+  s.projects = [{ price: 30000, advance: 10000, advanceStatus: 'pending' }];
+  const t = A.totalsOf(s);
+  eq(t, { inc: 15000, exp: 2500, profit: 12500, pending: 20000, advPending: 10000 });
+});
+check('reminders cover overdue/follow-up/advance/deadline/content + view targets', () => {
+  const s = emptyState();
+  s.tasks = [{ title: 'Old task', due: '2000-01-01', done: false },
+             { title: 'Today task', due: today, done: false },
+             { title: 'Done task', due: '2000-01-01', done: true }];
+  s.clients = [{ name: 'Lead', followUp: today }];
+  s.projects = [{ name: 'CRM', advance: 10000, advanceStatus: 'pending', deadline: '2000-01-01', stage: 'building' }];
+  s.content = [{ title: 'Reel', account: '@ai.videosgen', status: 'scheduled', date: today }];
+  const r = A.remindersOf(s);
+  assert.strictEqual(r.length, 6, JSON.stringify(r));
+  assert(r.every(x => x.view && x.text && x.level));
+  assert(r.some(x => x.text.includes('not confirmed received')));
+});
+
+console.log('Command parser:');
+check('expense / income / money in / money out', () => {
+  eq(A.parseCommand('add expense 2500 food'),
+    { action: 'transaction', type: 'expense', amount: 2500, title: 'food' });
+  assert.strictEqual(A.parseCommand('add income 10,000 website').amount, 10000);
+  assert.strictEqual(A.parseCommand('add money in 5000 portfolio').type, 'income');
+  assert.strictEqual(A.parseCommand('add money out 1500 internet').type, 'expense');
+});
+check('task tomorrow / remind me / client / project / search / summary / owes', () => {
+  const t = A.parseCommand('task call client tomorrow');
+  assert.strictEqual(t.action, 'task'); assert.strictEqual(t.title, 'call client');
+  assert(t.due > today);
+  assert.strictEqual(A.parseCommand('remind me check reels tomorrow').action, 'task');
+  assert.strictEqual(A.parseCommand('add client Nimal').name, 'Nimal');
+  assert.strictEqual(A.parseCommand('add project Cafe site').name, 'Cafe site');
+  eq(A.parseCommand('search Halid'), { action: 'search', query: 'Halid' });
+  assert.strictEqual(A.parseCommand('weekly summary').action, 'summary');
+  assert.strictEqual(A.parseCommand('who owes me').action, 'owes');
+});
+check('invalid amount + unknown command', () => {
+  assert.strictEqual(A.parseCommand('add expense 0 food').action, 'invalid');
+  assert.strictEqual(A.parseCommand('dance for me').action, 'unknown');
+});
+
+console.log('Search:');
+check('grouped results across collections', () => {
+  A._setState(A.seed());
+  const groups = A.searchAll(A._getState(), 'crm');
+  const cols = groups.map(g => g.collection);
+  assert(cols.includes('projects') && cols.includes('invoices'), cols.join(','));
+  assert(groups.every(g => g.items.length && g.items[0].view));
+});
+check('search Halid, empty query, no match', () => {
+  assert(A.searchAll(A._getState(), 'halid').length >= 2);
+  eq(A.searchAll(A._getState(), '  '), []);
+  eq(A.searchAll(A._getState(), 'zzzznope'), []);
+});
+
+console.log('Calendar events:');
+check('tasks/follow-ups/deadlines/scheduled content only', () => {
+  const s = emptyState();
+  s.tasks = [{ title: 'T', due: today, done: false }];
+  s.clients = [{ name: 'C', followUp: today }];
+  s.projects = [{ name: 'P', deadline: today }];
+  s.content = [{ title: 'Scheduled', account: '@a', status: 'scheduled', date: today },
+               { title: 'Idea only', account: '@a', status: 'idea', date: today }];
+  const ev = A.calendarEvents(s);
+  assert.strictEqual(ev.length, 4);
+  assert(ev.some(e => e.kind === 'Client follow-up' && e.view === 'crm'));
+});
+
+console.log('Reports + CSV:');
+check('monthly profit aggregation', () => {
+  const s = emptyState();
+  s.transactions = [
+    { date: '2026-11-05', type: 'income', amount: 5000 },
+    { date: '2026-11-20', type: 'expense', amount: 2000 },
+    { date: '2026-12-01', type: 'income', amount: 10000 },
+    { date: 'bad-date', type: 'income', amount: 999 }];
+  const r = A.monthlyProfitReport(s);
+  eq(r.rows, [
+    { month: '2026-11', moneyIn: 5000, moneyOut: 2000, profit: 3000 },
+    { month: '2026-12', moneyIn: 10000, moneyOut: 0, profit: 10000 }]);
+  eq(r.total, { month: 'TOTAL', moneyIn: 15000, moneyOut: 2000, profit: 13000 });
+});
+check('client + content reports', () => {
+  const s = emptyState();
+  s.clients = [{ name: 'B', status: 'lead', value: 10000, followUp: '2026-12-25', contact: 'DM' },
+               { name: 'A', status: 'quotation', value: 30000, followUp: '2026-12-24', contact: 'WhatsApp' }];
+  const cl = A.clientReport(s);
+  assert.strictEqual(cl[0].name, 'A'); assert.strictEqual(cl[0].status, 'Price sent');
+  s.content = [{ account: '@ai.videosgen', views: 100, likes: 5, shares: 2, follows: 1 },
+               { account: '@ai.videosgen', views: 50, likes: 1, shares: 0, follows: 0 },
+               { account: '@aztechnovacom', views: 10, likes: 0, shares: 0, follows: 0 }];
+  const ct = A.contentReport(s);
+  eq(ct[0], { account: '@ai.videosgen', posts: 2, views: 150, likes: 6, shares: 2, follows: 1 });
+});
+check('CSV generation + escaping', () => {
+  assert.strictEqual(A.toCSV(['A', 'B'], [['x,y', 'he said "hi"'], ['line\nbreak', 5]]),
+    'A,B\r\n"x,y","he said ""hi"""\r\n"line\nbreak",5');
+  const s = emptyState();
+  s.transactions = [{ date: '2026-12-01', type: 'income', amount: 5000 }];
+  const out = A.reportCSV(s, 'monthly');
+  assert(out.filename.endsWith('.csv'));
+  assert(out.csv.includes('Month,Money In (Rs.),Money Out (Rs.),Profit (Rs.)'));
+  assert(out.csv.includes('2026-12,5000,0,5000'));
+  assert(A.reportCSV(s, 'clients').csv.startsWith('Client,Status'));
+  assert(A.reportCSV(s, 'content').csv.startsWith('Account,Posts'));
+});
+
+console.log('Validation:');
+check('required fields + amount > 0', () => {
+  assert(A.validateItem('transactions', { title: '', amount: 0 }).length === 2);
+  eq(A.validateItem('transactions', { title: 'Food', amount: 2500, date: today }), []);
+  assert(A.validateItem('clients', { name: ' ' }).length === 1);
+  assert(A.validateItem('tasks', {}).length === 1);
+});
+check('invoice qty/rate > 0', () => {
+  const bad = A.validateItem('invoices', { number: 'X', client: 'Y', qty: 0, rate: -5 });
+  assert.strictEqual(bad.length, 2);
+  eq(A.validateItem('invoices', { number: 'X', client: 'Y', qty: 1, rate: 30000, advance: 10000 }), []);
+});
+check('progress 0-100, negatives, real dates', () => {
+  assert(A.validateItem('projects', { name: 'P', progress: 150 }).length === 1);
+  assert(A.validateItem('goals', { title: 'G', progress: -1 }).length === 1);
+  eq(A.validateItem('goals', { title: 'G', progress: 100 }), []);
+  assert(A.validateItem('clients', { name: 'C', value: -100 }).length === 1);
+  assert(A.validateItem('tasks', { title: 'T', due: '2026-02-30' }).length === 1);
+  assert(A.validateItem('tasks', { title: 'T', due: 'not-a-date' }).length === 1);
+  eq(A.validateItem('tasks', { title: 'T', due: '' }), []);
+  assert.strictEqual(A.isValidDateStr('2024-02-29'), true);
+  assert.strictEqual(A.isValidDateStr('2026-02-29'), false);
+});
+
+console.log('Undo delete helpers:');
+check('remove + restore at original index, no duplicates', () => {
+  const s = emptyState();
+  s.tasks = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const removed = A.removeItem(s, 'tasks', 'b');
+  eq(s.tasks.map(t => t.id), ['a', 'c']);
+  assert.strictEqual(A.restoreItem(s, 'tasks', removed.item, removed.index), true);
+  eq(s.tasks.map(t => t.id), ['a', 'b', 'c']);
+  assert.strictEqual(A.restoreItem(s, 'tasks', removed.item, 0), false);
+  assert.strictEqual(A.removeItem(s, 'tasks', 'missing'), null);
+});
+
+console.log('Seed / v1 preservation:');
+check('seed is main original data: real records, empty transactions, no SAMPLE', () => {
+  const s = A.seed();
+  for (const c of A.COLLECTIONS) assert(Array.isArray(s[c]), c);
+  assert.strictEqual(s.transactions.length, 0, 'no fake income/expense');
+  assert(!JSON.stringify(s).includes('SAMPLE'));
+  assert(!JSON.stringify(s).includes('"sample"'));
+  assert(s.clients.some(c => c.name === 'Halid'));
+  assert(s.clients.some(c => c.name === 'Nithin Foreign Employment'));
+  assert(s.projects[0].advanceStatus === 'pending' && s.projects[0].advance === 10000 && s.projects[0].price === 30000);
+  assert(s.invoices[0].number === 'AZT-INV-2026-001' && s.invoices[0].client === 'Halid');
+  assert(s.content.some(c => c.title === 'Jinwoo vs Gojo' && c.views === 140));
+  assert(s.content.some(c => c.title === 'Sheru Bhai before every exam' && c.shares === 42));
+  assert(s.documents.some(d => d.name === 'whatsapp-crm-invoice-no-signature.png'));
+  const t = A.totalsOf(s);
+  assert.strictEqual(t.inc, 0); assert.strictEqual(t.advPending, 10000); assert.strictEqual(t.pending, 20000);
+  assert(!/0\d{9}/.test(JSON.stringify(s)), 'no phone numbers in seed');
+  assert.strictEqual(A.LS_KEY, 'azeem_os_data_v3_original');
+});
+check('settings: defaults, persistence, theme, privacy mode, prices, currency', () => {
+  assert.strictEqual(A.DEFAULT_SETTINGS.theme, 'dark');
+  assert.strictEqual(A.DEFAULT_SETTINGS.pricePortfolio, 5000);
+  assert.strictEqual(A.DEFAULT_SETTINGS.priceLanding, 10000);
+  assert.strictEqual(A.DEFAULT_SETTINGS.priceAdvertising, 15000);
+  A.updateSetting('theme', 'light');
+  assert.strictEqual(A.settings().theme, 'light');
+  assert.strictEqual(JSON.parse(store[A.SETTINGS_KEY]).theme, 'light', 'persisted to localStorage');
+  A.updateSetting('privacyMode', true);
+  A._setState(A.seed());
+  assert(A.RENDER.dashboard().includes('••••'), 'money hidden in privacy mode');
+  A.updateSetting('privacyMode', false);
+  A.updateSetting('currency', 'USD');
+  assert(A.RENDER.dashboard().includes('$'), 'USD symbol applied');
+  A.updateSetting('currency', 'LKR');
+  A.updateSetting('theme', 'dark');
+  const html = A.RENDER.settings();
+  for (const word of ['Profile','Appearance','Light','Language &amp; region','Money &amp; business','Notifications &amp; reminders','Content','Security','Privacy mode','Data','Reset to original data','Clear all data','About','AZ TechNova'])
+    assert(html.includes(word), 'settings missing: ' + word);
+  assert(!html.includes('SAMPLE'));
+});
+check('help view documents shortcuts + commands', () => {
+  A._setState(A.seed());
+  const html = A.RENDER.help();
+  assert(html.includes('Alt+1') && html.includes('add expense 2500 food'));
+  assert(html.includes('welcome checklist'));
+});
+
+/* ---- Fake-DOM smoke test: boot, login, render, welcome, bell, keys ---- */
+(async () => {
+  console.log('DOM smoke (fake DOM):');
+  const els = {};
+  const mkEl = () => ({ children: [], dataset: {}, style: {}, value: '', textContent: '', innerHTML: '',
+    classList: { _s: new Set(['hidden']), add(c){this._s.add(c)}, remove(c){this._s.delete(c)},
+      toggle(c,f){ f ? this._s.add(c) : this._s.delete(c) }, contains(c){ return this._s.has(c) } },
+    appendChild(c){ this.children.push(c); return c; }, setAttribute(){}, addEventListener(){},
+    querySelector(){ return null; }, querySelectorAll(){ return []; }, focus(){}, scrollIntoView(){}, click(){} });
+  const keyHandlers = [];
+  const store2 = {};
+  const sb = { console, setTimeout, clearTimeout, navigator: {},
+    localStorage: { getItem: k => (k in store2 ? store2[k] : null),
+      setItem: (k, v) => { store2[k] = String(v); }, removeItem: k => { delete store2[k]; } },
+    fetch: () => Promise.reject(new Error('offline')),
+    document: { querySelector: sel => (els[sel] = els[sel] || mkEl()),
+      querySelectorAll: () => [], createElement: () => mkEl(),
+      addEventListener: (ev, fn) => { if (ev === 'keydown') keyHandlers.push(fn); } },
+    window: { addEventListener(){}, scrollTo(){}, print(){} },
+    location: { reload(){} } };
+  sb.globalThis = sb;
+  vm.createContext(sb);
+  vm.runInContext(code, sb, { filename: 'assets/app.js' });
+  const $el = sel => sb.document.querySelector(sel);
+  await new Promise(r => setTimeout(r, 20)); // detectApi settles -> demo mode
+  $el('#password').value = 'azeem123';
+  await $el('#loginForm').onsubmit({ preventDefault(){} });
+  check('login with demo password opens app + dashboard renders', () => {
+    assert(!$el('#app').classList.contains('hidden'));
+    assert($el('#view').innerHTML.includes('Money In'));
+    assert.strictEqual($el('#pageTitle').textContent, 'Dashboard');
+  });
+  check('first-run welcome checklist shows', () => {
+    assert(!$el('#welcomeModal').classList.contains('hidden'));
+    assert($el('#welcomeModal').innerHTML.includes('Quick start checklist'));
+  });
+  check('bell badge counts seed reminders', () => {
+    assert(Number($el('#bellBadge').textContent) >= 1, $el('#bellBadge').textContent);
+  });
+  const key = (k, extra = {}) => keyHandlers.forEach(fn =>
+    fn({ key: k, target: { tagName: 'BODY' }, preventDefault(){}, ...extra }));
+  key('Escape');
+  check('Esc closes welcome; ? opens Help; Alt+2 opens Money', () => {
+    assert($el('#welcomeModal').classList.contains('hidden'));
+    key('?'); assert.strictEqual($el('#pageTitle').textContent, 'Help');
+    key('2', { altKey: true }); assert.strictEqual($el('#pageTitle').textContent, 'Money In & Out');
+  });
+  check('shortcuts pause while typing; n toggles quick menu', () => {
+    keyHandlers.forEach(fn => fn({ key: '?', target: { tagName: 'INPUT' }, preventDefault(){} }));
+    assert.strictEqual($el('#pageTitle').textContent, 'Money In & Out');
+    $el('#quickMenu').classList.add('hidden');
+    key('n'); assert(!$el('#quickMenu').classList.contains('hidden'));
+    key('n'); assert($el('#quickMenu').classList.contains('hidden'));
+  });
+  check('data persisted to localStorage v3 original key', () => {
+    const saved = JSON.parse(store2['azeem_os_data_v3_original']);
+    assert(saved && saved.clients.some(c => c.name === 'Halid'));
+    assert.strictEqual(saved.transactions.length, 0);
+  });
+  console.log(`\n${passed} checks passed${process.exitCode ? ' (with FAILURES above)' : ''}.`);
+})().catch(e => { console.error('DOM smoke crashed:', e); process.exitCode = 1; });
