@@ -140,7 +140,7 @@ const opts=(map)=>Object.entries(map).map(([value,label])=>({value,label}));
 const labelOf=(map,v)=>map[v]||v||'';
 
 const VIEWS=[
- ['dashboard','⌂','Dashboard','Your money, work, tasks and reels — all in one look.'],
+ ['dashboard','⌂','Dashboard','Your day in one look.'],
  ['money','Rs','Money In & Out','Write down money you receive and money you spend. See who still owes you.'],
  ['crm','◎','Clients & Leads','People who asked about your work. Follow up on time, with ready-made replies.'],
  ['projects','▦','Projects','Each job from first enquiry to finished. Price, advance and balance are clear.'],
@@ -383,26 +383,24 @@ function avatarGreeting(){const h=new Date().getHours();const g=h<12?'Good morni
 function avatarHtml(cls){if(settings.showAvatar===false)return'';
  return `<button type="button" class="avatar-btn ${cls||''}" data-avatar-btn aria-label="Assistant avatar — tap for greeting"><span class="avatar-ring"><img src="assets/avatar.jpg" alt="Preity with her green parrot" width="512" height="512"></span></button>`}
 function greetingBarHtml(){const g=avatarGreeting();
- return `<div class="card greeting-bar"><div class="greeting-text"><strong>${esc(g.title)}</strong><span class="muted">${esc(g.line)}</span></div></div><div style="height:14px"></div>`}
+ return `<div class="card greeting-bar"><div class="greeting-text"><strong>${esc(g.title)}</strong><span class="muted">${esc(g.line)}</span></div><span class="hero-photo"><img src="assets/azeem.jpg" alt="Azeem" width="150" height="150"></span></div>`}
 function viewDashboard(){const t=totals(),due=state.tasks.filter(x=>!x.done&&x.due&&x.due<=today());
- const views=state.content.reduce((a,c)=>a+(+c.views||0),0),shares=state.content.reduce((a,c)=>a+(+c.shares||0),0);
- const months={};state.transactions.forEach(x=>{const m=(x.date||today()).slice(0,7);months[m]=months[m]||{inc:0,exp:0};months[m][x.type==='income'?'inc':'exp']+=+x.amount||0});
- return `${greetingBarHtml()}<div class="grid">
-  <div class="card"><div class="muted">Money In</div><div class="stat lime">${money(t.inc)}</div></div>
-  <div class="card"><div class="muted">Money Out</div><div class="stat">${money(t.exp)}</div></div>
-  <div class="card"><div class="muted">Profit (money left)</div><div class="stat ${t.profit>=0?'lime':'danger'}">${money(t.profit)}</div></div>
-  <div class="card"><div class="muted">Who owes me</div><div class="stat warn">${money(t.pending)}</div><small class="muted">Advance pending: ${money(t.advPending)}</small></div>
-  <div class="card"><div class="muted">Active projects</div><div class="stat">${state.projects.filter(p=>p.stage!=='support').length}</div></div>
-  <div class="card"><div class="muted">Tasks due</div><div class="stat">${due.length}</div></div>
-  <div class="card"><div class="muted">Reel views tracked</div><div class="stat">${views.toLocaleString()}</div></div>
-  <div class="card"><div class="muted">Shares tracked</div><div class="stat lime">${shares}</div></div></div>
- <div style="height:14px"></div><div class="grid2">
-  ${barChart('Money In vs Money Out, by month',Object.entries(months).flatMap(([m,v])=>[{label:m+' money in',value:v.inc,display:money(v.inc)},{label:m+' money out',value:v.exp,display:money(v.exp)}]),'Longer bar = more money that month.')}
-  <div class="card"><h3>Due now</h3>${helpP('Tasks due today or already late. Tick them off in Tasks & Goals.')}<div class="list">${due.map(x=>`<div class="item"><strong>${esc(x.title)}</strong><div class="muted">${esc(x.due)} · ${esc(labelOf(PRIORITY_LABELS,x.priority))}</div></div>`).join('')||emptyState('Nothing due. Good.','When a task is due today, it will show here.','Add a task','tasks','tasks')}</div></div>
- </div><div style="height:14px"></div><div class="grid2">
-  <div class="card"><h3>Projects</h3>${helpP('How far each job has moved, and the balance still to collect.')}${state.projects.map(p=>`<div style="margin:12px 0"><strong>${esc(p.name)}</strong> <span class="pill">${esc(stageLabel(p.stage))}</span><div class="progress" style="margin-top:6px"><i style="width:${+p.progress||0}%"></i></div><small class="muted">${+p.progress||0}% · Balance ${money(Math.max(0,(+p.price||0)-(+p.advance||0)))}</small></div>`).join('')||emptyState('No projects yet','Add your first job and track its price, advance and balance here.','Add a project','projects','projects')}</div>
-  <div class="card"><h3>Goals</h3>${helpP('Your big targets and how close you are.')}${state.goals.map(g=>`<div style="margin:12px 0"><strong>${esc(g.title)}</strong><div class="progress" style="margin-top:6px"><i style="width:${+g.progress||0}%"></i></div><small class="muted">${+g.progress||0}% · Target ${esc(g.targetDate||'—')}</small></div>`).join('')||emptyState('No goals yet','Write one big goal, like your first paying client.','Add a goal','tasks','goals')}</div>
- </div>`}
+ const active=state.projects.filter(p=>p.stage!=='support').length;
+ const card=(icon,label,value,sub,view,cls)=>`<button type="button" class="card dash-card" data-goto="${view}"><span class="dash-card-top"><span class="dash-icon" aria-hidden="true">${icon}</span><span class="muted dash-label">${esc(label)}</span></span><span class="stat dash-stat ${cls||''}">${value}</span>${sub?`<small class="muted">${esc(sub)}</small>`:''}</button>`;
+ return `<div class="dash-simple">${greetingBarHtml()}
+ <div class="dash-grid">
+  ${card('Rs','Money left',money(t.profit),'Money in minus money out','money',t.profit>=0?'lime':'danger')}
+  ${card('◐','Who owes me',money(t.pending),`Advance pending: ${money(t.advPending)}`,'money','warn')}
+  ${card('✓','Tasks due',due.length,due.length?'Due today or late':'Nothing due. Good.','tasks')}
+  ${card('▦','Active projects',active,'Jobs you are working on','projects')}
+ </div>
+ <div class="card dash-due"><h3>Due now</h3><div class="list">${due.slice(0,3).map(x=>`<div class="item"><strong>${esc(x.title)}</strong><div class="muted">${esc(x.due)}</div></div>`).join('')||'<p class="muted">Nothing due. Good.</p>'}</div>
+ ${due.length>3?`<button type="button" class="btn sm" data-goto="tasks">See all ${due.length} tasks</button>`:''}</div>
+ <div class="dash-actions">
+  <button type="button" class="btn primary dash-action" data-quick="money-in">+ Add money</button>
+  <button type="button" class="btn dash-action" data-quick="task">+ Add task</button>
+  <button type="button" class="btn dash-action" data-quick="project">+ Add project</button>
+ </div></div>`}
 
 function viewMoney(){const t=totals();const owes=state.projects.filter(p=>(+p.price||0)>(+p.advance||0));
  return `<div class="grid3"><div class="card"><div class="muted">Money In (all time)</div><div class="stat lime">${money(t.inc)}</div></div>
@@ -635,17 +633,58 @@ function textSetting(key,ph='',type='text'){return `<input data-setting="${key}"
 function numSetting(key){return `<input data-setting="${key}" data-setting-type="number" type="number" value="${esc(settings[key]??0)}">`}
 function checkSetting(key,label){return `<label class="check setting-check"><input type="checkbox" data-setting="${key}" data-setting-type="checkbox" ${settings[key]?'checked':''}><span>${esc(label)}</span></label>`}
 function storageUsage(){try{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=(k||'').length+(localStorage.getItem(k)||'').length}return (n/1024).toFixed(1)+' KB on this device'}catch(e){return 'Not available'}}
+
+const SETTINGS_OPEN_KEY='azeem_os_settings_open_v1';
+let settingsOpenSection=null;
+function getSettingsOpen(){if(settingsOpenSection!==null)return settingsOpenSection;
+ try{settingsOpenSection=localStorage.getItem(SETTINGS_OPEN_KEY)||'profile'}catch(e){settingsOpenSection='profile'}
+ return settingsOpenSection}
+function setSettingsOpen(id){settingsOpenSection=id;
+ try{localStorage.setItem(SETTINGS_OPEN_KEY,id)}catch(e){}return id}
+function bindSettingsAccordion(){
+ $$('[data-settings-toggle]').forEach(btn=>btn.onclick=()=>{
+  const id=btn.dataset.settingsToggle;
+  const open=getSettingsOpen()===id?'':id;setSettingsOpen(open);
+  $$('.settings-section').forEach(sec=>{
+   const isOpen=sec.dataset.settingsSection===open&&open!=='';
+   sec.classList.toggle('open',isOpen);
+   const head=sec.querySelector('[data-settings-toggle]');
+   if(head)head.setAttribute('aria-expanded',isOpen?'true':'false')})});
+ const search=$('#settingsSearch');
+ if(search)search.oninput=()=>{
+  const q=search.value.trim().toLowerCase();let firstMatch=null;
+  $$('.settings-section').forEach(sec=>{
+   const hit=!q||(sec.dataset.search||'').includes(q);
+   sec.classList.toggle('hidden',!hit);
+   if(hit&&q&&!firstMatch)firstMatch=sec.dataset.settingsSection});
+  if(q&&firstMatch){setSettingsOpen(firstMatch);
+   $$('.settings-section').forEach(sec=>{
+    const isOpen=sec.dataset.settingsSection===firstMatch;
+    sec.classList.toggle('open',isOpen);
+    const head=sec.querySelector('[data-settings-toggle]');
+    if(head)head.setAttribute('aria-expanded',isOpen?'true':'false')})}
+  const none=$('#settingsNoMatch');
+  if(none)none.classList.toggle('hidden',!(q&&!firstMatch))}}
 function viewSettings(){const st=settings;
- const card=(title,help,body)=>`<div class="card settings-card"><h3>${esc(title)}</h3>${helpP(help)}<div class="settings-grid">${body}</div></div>`;
+ const openId=getSettingsOpen();
+ const card=(id,title,summary,help,body,terms)=>{const isOpen=openId===id;
+  const searchText=(title+' '+summary+' '+help+' '+(terms||'')).toLowerCase();
+  return `<section class="card settings-card settings-section${isOpen?' open':''}" data-settings-section="${id}" data-search="${esc(searchText)}">
+  <button type="button" class="settings-head" data-settings-toggle="${id}" aria-expanded="${isOpen?'true':'false'}" aria-controls="settings-body-${id}">
+   <span class="settings-head-text"><span class="settings-title">${esc(title)}</span><span class="settings-summary muted">${esc(summary)}</span></span>
+   <span class="settings-chevron" aria-hidden="true">›</span></button>
+  <div class="settings-body-wrap" id="settings-body-${id}"><div class="settings-body">${helpP(help)}<div class="settings-grid">${body}</div></div></div></section>`};
  return `<div class="settings-stack">
- ${card('Profile','Your name and business details shown in Azeem OS.',
+ <div class="settings-search"><input id="settingsSearch" type="search" placeholder="Search settings… e.g. theme, password, backup" aria-label="Search settings"></div>
+ <p id="settingsNoMatch" class="muted hidden">No setting found. Try another word.</p>
+ ${card('profile','Profile','Your name and business','Your name and business details shown in Azeem OS.',
   settingField('Your name',textSetting('profileName','Azeem'))+
   settingField('Business name',textSetting('businessName','AZ TechNova'))+
   settingField('Email (you fill this)',textSetting('profileEmail','you@example.com','email'))+
   settingField('WhatsApp display (you fill this)',textSetting('profileWhatsApp','Your WhatsApp number'))+
   settingField('Profile initial / avatar text',textSetting('profileInitial','A'))+
   `<div class="profile-preview"><span class="profile-avatar">${esc(st.profileInitial||'A')}</span><div><strong>${esc(st.profileName)}</strong><div class="muted">${esc(st.businessName)}</div></div></div>`)}
- ${card('Appearance','Dark or light theme, colour, text size and spacing. Changes apply immediately.',
+ ${card('appearance','Appearance','Theme, colour, avatar','Dark or light theme, colour, text size and spacing. Changes apply immediately.',
   settingField('Theme',selSetting('theme',[['dark','Dark'],['light','Light'],['auto','Auto (follow phone)']]))+
   settingField('Accent colour',selSetting('accent',[['#b6ff00','Neon lime (default)'],['#00d4ff','Sky blue'],['#ffcc00','Gold'],['#ff6ec7','Pink'],['#7c5cff','Purple']]))+
   settingField('Font size',selSetting('fontSize',[['small','Small'],['normal','Normal'],['large','Large']]))+
@@ -653,51 +692,51 @@ function viewSettings(){const st=settings;
   checkSetting('reduceAnimations','Reduce animations')+
   checkSetting('showAvatar','Show assistant avatar (Preity + parrot)')+
   `<div class="setting-field"><span>Floating avatar</span><button type="button" class="btn" id="resetAvatarPos">Reset avatar position</button><small class="muted">She floats over the app. Drag her anywhere — she snaps to the side and remembers her place. Tap her for a greeting.</small></div>`)}
- ${card('Language & region','Key headings and greeting change language. Most detailed text stays English for now.',
+ ${card('language','Language & region','Language, currency, date','Key headings and greeting change language. Most detailed text stays English for now.',
   settingField('Language',selSetting('language',[['en','English'],['ta','Tamil — தமிழ்'],['si','Sinhala — සිංහල']]))+
   settingField('Currency display',selSetting('currency',[['LKR','LKR — Rs.'],['USD','USD — $']]))+
   settingField('Date format',selSetting('dateFormat',[['YYYY-MM-DD','2026-12-23'],['DD/MM/YYYY','23/12/2026'],['DD MMM YYYY','23 Dec 2026']]))+
   settingField('Timezone',selSetting('timezone',[['Asia/Colombo','Asia/Colombo (Sri Lanka)'],['Asia/Kolkata','Asia/Kolkata']]))+
   `<p class="muted">${esc(GREETINGS[st.language]||'Welcome')}, ${esc(st.profileName)} · ${esc(SETTINGS_TITLES[st.language]||'Settings')}</p>`)}
- ${card('Money & business','Your package prices are used in the copy-paste price reply.',
+ ${card('business','Money & business','Package prices, invoice','Your package prices are used in the copy-paste price reply.',
   settingField('Portfolio price',numSetting('pricePortfolio'))+
   settingField('Landing Page price',numSetting('priceLanding'))+
   settingField('Advertising price',numSetting('priceAdvertising'))+
   settingField('Invoice prefix',textSetting('invoicePrefix','AZT-INV-'))+
   settingField('Tax % default',numSetting('taxPercent'))+
   settingField('Payment reminder after (days)',numSetting('paymentReminderDays')))}
- ${card('Notifications & reminders','In-app reminders shown on the bell and Reminders page.',
+ ${card('notifications','Notifications & reminders','Reminders and alerts','In-app reminders shown on the bell and Reminders page.',
   checkSetting('remindersOn','Reminders on')+
   checkSetting('overdueAlerts','Overdue alerts')+
   settingField('Daily summary time',textSetting('dailySummaryTime','20:00','time'))+
   settingField('Follow-up reminder (days before)',numSetting('followUpReminderDays')))}
- ${card('Content','Defaults for your Instagram work.',
+ ${card('content','Content','Instagram defaults','Defaults for your Instagram work.',
   settingField('Default Instagram account',selSetting('defaultAccount',[['@ai.videosgen','@ai.videosgen'],['@aztechnovacom','@aztechnovacom']]))+
   settingField('Default hashtags',textSetting('defaultHashtags','#aivideo #tamil'))+
   settingField('Best posting time',textSetting('bestPostingTime','Tue / Thu / Sat, 6–9 PM')))}
- <div class="card settings-card"><h3>Security</h3>${helpP(apiMode?'Production password is set in Cloudflare. Temporary password still works on this device until you set your own.':'Change your password on this device. Temporary password is azeem123 until you change it.')}
-  <form id="pwForm"><label>New password<input id="newPw" type="password" required minlength="6" placeholder="At least 6 characters"></label>
+ ${card('security','Security','Password, auto-lock, privacy',apiMode?'Production password is set in Cloudflare. Temporary password still works on this device until you set your own.':'Change your password on this device. Temporary password is azeem123 until you change it.',
+  `<form id="pwForm"><label>New password<input id="newPw" type="password" required minlength="6" placeholder="At least 6 characters"></label>
   <div class="actions"><button class="btn primary">Change password</button></div></form>
   <div class="settings-grid">${settingField('Auto-lock after (minutes, 0 = never)',numSetting('autoLockMinutes'))}
-  ${checkSetting('privacyMode','Privacy mode — hide money amounts')}</div></div>
- <div class="card settings-card"><h3>Data</h3>${helpP('Backup regularly. Export saves everything as one file.')}
-  <p class="muted">Storage used: ${esc(storageUsage())}</p>
+  ${checkSetting('privacyMode','Privacy mode — hide money amounts')}</div>`,'password lock privacy hide money')}
+ ${card('data','Data','Backup, export, reset','Backup regularly. Export saves everything as one file.',
+  `<p class="muted">Storage used: ${esc(storageUsage())}</p>
   <div class="actions"><button class="btn primary" id="exportBtn">Export JSON backup</button>
   <label class="btn">Import JSON<input id="importFile" type="file" accept="application/json" hidden></label>
   <button class="btn" id="exportCsvAllBtn">Export CSV (all)</button></div>
   <div class="actions"><button class="btn" id="resetBtn">Reset to original data</button>
   <button class="btn danger" id="clearAllBtn">Clear all data</button></div>
-  <p class="muted small">Reset brings back your main original clients, projects, invoice, tasks and reels. Clear removes everything on this device.</p></div>
- <div class="card settings-card"><h3>About</h3>
-  <p><strong>Azeem OS v2</strong> · Advanced Personal System · ${esc(st.businessName)}</p>
+  <p class="muted small">Reset brings back your main original clients, projects, invoice, tasks and reels. Clear removes everything on this device.</p>`,'backup export import csv reset clear storage')}
+ ${card('about','About','Version and install','About Azeem OS on this device.',
+  `<p><strong>Azeem OS v2</strong> · Advanced Personal System · ${esc(st.businessName)}</p>
   <p class="muted">Mode: ${apiMode?'Cloudflare connected':'On this device'} · Theme: ${esc(effectiveTheme())} · Language: ${esc(st.language)} · Timezone: ${esc(st.timezone)}</p>
   <div class="actions"><button class="btn" id="installBtn">Install app (PWA)</button>
   <button class="btn" id="reopenWelcome2">Show welcome checklist</button>
-  <button class="btn" data-goto="help">Open Help</button></div></div>
+  <button class="btn" data-goto="help">Open Help</button></div>`,'version install pwa welcome help')}
  </div>`}
 
 const RENDER={dashboard:viewDashboard,money:viewMoney,crm:viewCrm,projects:viewProjects,invoices:viewInvoices,tasks:viewTasks,calendar:viewCalendar,content:viewContent,documents:viewDocuments,life:viewLife,reports:viewReports,search:viewSearch,automation:viewAutomation,help:viewHelp,settings:viewSettings};
-function render(){renderNav();const v=VIEWS.find(x=>x[0]===currentView);
+function render(){if(typeof document!=='undefined'&&document.body)document.body.dataset.view=currentView;renderNav();const v=VIEWS.find(x=>x[0]===currentView);
  $('#pageTitle').textContent=v[2];$('#pageSub').textContent=v[3];
  $('#view').innerHTML=RENDER[currentView]();pendingPrefill=null;
  bindCrud();bindViewEvents();updateBell();syncFloatAvatar()}
@@ -728,6 +767,8 @@ function bindViewEvents(){
  const up=$('#docUploadBtn');if(up)up.onclick=uploadDocument;
  const cw=$('#copyWeekly');if(cw)cw.onclick=()=>copyText($('#weeklyText').textContent);
  const rw=$('#refreshWeekly');if(rw)rw.onclick=render;
+ $$('[data-quick]').forEach(b=>b.onclick=()=>quickAdd(b.dataset.quick));
+ bindSettingsAccordion();
  $$('[data-command]').forEach(b=>b.onclick=()=>{$('#commandInput').value=b.dataset.command;runCommand()});
  const w1=$('#reopenWelcome');if(w1)w1.onclick=()=>showWelcome(true);
  const w2=$('#reopenWelcome2');if(w2)w2.onclick=()=>showWelcome(true);
@@ -814,7 +855,7 @@ function showFloatBubble(){const b=$('#floatBubble');if(!b)return;
  floatBubbleTimer=later(hideFloatBubble,5200)}
 function twirlFloatAvatar(){const el=$('#floatAvatar');if(!el||!el.classList)return;
  el.classList.remove('twirling');void(el.offsetWidth||0);el.classList.add('twirling');
- later(()=>{if(el.classList)el.classList.remove('twirling')},950)}
+ later(()=>{if(el.classList)el.classList.remove('twirling')},1650)}
 function hideFloatMenu(){const m=$('#floatMenu');if(m&&m.classList)m.classList.add('hidden');
  if(floatLongTimer){clearTimeout(floatLongTimer);floatLongTimer=null}}
 function showFloatMenu(){hideFloatBubble();const m=$('#floatMenu');
@@ -880,7 +921,7 @@ function syncFloatAvatar(){const el=$('#floatAvatar');if(!el)return;
  syncFloatBadge();
  if(floatLastView!==null&&floatLastView!==currentView&&el.classList){
   el.classList.remove('hop');void(el.offsetWidth||0);el.classList.add('hop');
-  later(()=>{if(el.classList)el.classList.remove('hop')},650);wakeFloatAvatar();cancelPerch(true)}
+  later(()=>{if(el.classList)el.classList.remove('hop')},1050);wakeFloatAvatar();cancelPerch(true)}
  floatLastView=currentView}
 function resetAvatarPosition(){cancelPerch(false);const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
  const pos=avatarDefaultPos(vw,vh,size);saveAvatarPos(pos);placeFloatAvatar(pos,true);return pos}
@@ -907,7 +948,7 @@ function initFloatAvatar(){const el=$('#floatAvatar');if(!el||!el.addEventListen
   if(!floatDragging){floatDragging=true;hideFloatBubble();hideFloatMenu();
    if(el.classList){el.classList.add('dragging');el.classList.remove('snapping','hop')}}
   if(el.style)el.style.setProperty('--drag-tilt',
-   Math.max(-10,Math.min(10,dx*0.045))+'deg');
+   Math.max(-5,Math.min(5,dx*0.02))+'deg');
   const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
   placeFloatAvatar(clampAvatarPos(origX+dx,origY+dy,vw,vh,size,8),false);
   if(e.preventDefault)e.preventDefault()});
@@ -1084,4 +1125,4 @@ globalThis.AzeemOS={COLLECTIONS,VIEWS,MOBILE_TABS,SIDE_GROUPS,sideMenuHtml,mobil
  removeItem,restoreItem,searchAll,calendarEvents,monthlyProfitReport,clientReport,contentReport,
  toCSV,reportCSV,remindersOf,parseCommand,typeLabel,stageLabel,
  _setState:s=>{state=s},_getState:()=>state,_setView:v=>{currentView=v},settings:()=>settings,updateSetting,applySettings,loadSettings,DEFAULT_SETTINGS,SETTINGS_KEY,LS_KEY,
- AVATAR_POS_KEY,avatarSizeFor,avatarDims,avatarBottomReserve,clampAvatarPos,snapAvatarPos,avatarDefaultPos,loadAvatarPos,saveAvatarPos,avatarGreeting,greetingBarHtml,perchTarget};
+ AVATAR_POS_KEY,avatarSizeFor,avatarDims,avatarBottomReserve,clampAvatarPos,snapAvatarPos,avatarDefaultPos,loadAvatarPos,saveAvatarPos,avatarGreeting,greetingBarHtml,perchTarget,getSettingsOpen,setSettingsOpen,SETTINGS_OPEN_KEY};

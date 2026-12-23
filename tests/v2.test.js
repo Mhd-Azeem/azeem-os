@@ -43,11 +43,21 @@ for (const [id] of A.VIEWS) {
     assert(html.length > 100, 'html too short: ' + html.length);
   });
 }
-check('dashboard shows plain labels + original data, no SAMPLE', () => {
+check('dashboard is simple: greeting, 4 big cards, due now, quick actions', () => {
+  A._setState(A.seed());
   const html = A.RENDER.dashboard();
-  assert(html.includes('Money In') && html.includes('Who owes me'));
+  for (const word of ['Money left','Who owes me','Tasks due','Active projects','Due now',
+    'Advance pending','+ Add money','+ Add task','+ Add project'])
+    assert(html.includes(word), 'dashboard missing: ' + word);
+  assert.strictEqual((html.match(/class="card dash-card"/g) || []).length, 4, 'exactly 4 big cards');
+  for (const gone of ['Reel views','Shares tracked','Money In vs Money Out','>Goals<','commandInput'])
+    assert(!html.includes(gone), 'dashboard should not show: ' + gone);
+  assert(html.includes('data-quick="money-in"') && html.includes('data-quick="task"')
+    && html.includes('data-quick="project"'));
   assert(!html.includes('SAMPLE'));
-  assert(html.includes('Halid'));
+  const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'styles.css'), 'utf8');
+  assert(css.includes('body[data-view="dashboard"] .command-wrap{display:none}'),
+    'command bar hidden on dashboard only');
 });
 check('money view keeps income/expense values with plain labels', () => {
   const html = A.RENDER.money();
@@ -347,6 +357,40 @@ check('settings keeps avatar toggle + reset position', () => {
   assert(html.includes('Drag her anywhere'));
   assert.strictEqual(A.DEFAULT_SETTINGS.showAvatar, true);
 });
+check('settings is a collapsible accordion, single-open, searchable', () => {
+  A.setSettingsOpen('profile');
+  const html = A.RENDER.settings();
+  assert(html.includes('id="settingsSearch"'), 'settings search present');
+  const sections = html.match(/data-settings-section="/g) || [];
+  assert.strictEqual(sections.length, 9, '9 settings sections: ' + sections.length);
+  assert.strictEqual((html.match(/settings-section open/g) || []).length, 1, 'only one open');
+  assert(html.includes('data-settings-section="profile"') &&
+    html.includes('aria-expanded="true"'));
+  assert((html.match(/aria-expanded="false"/g) || []).length === 8, 'rest collapsed');
+  for (const id of ['profile','appearance','language','business','notifications',
+    'content','security','data','about'])
+    assert(html.includes(`data-settings-toggle="${id}"`), 'missing toggle ' + id);
+  for (const word of ['Show assistant avatar','Reset avatar position','Change password',
+    'Export JSON backup','Privacy mode','Install app (PWA)'])
+    assert(html.includes(word), 'settings content preserved: ' + word);
+  A.setSettingsOpen('appearance');
+  assert.strictEqual(A.getSettingsOpen(), 'appearance');
+  assert.strictEqual(JSON.parse(store[A.SETTINGS_OPEN_KEY] ? JSON.stringify(store[A.SETTINGS_OPEN_KEY]) : 'null'),
+    'appearance', 'last open section remembered');
+  const html2 = A.RENDER.settings();
+  assert(html2.includes('settings-section open" data-settings-section="appearance"'));
+  const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'styles.css'), 'utf8');
+  assert(css.includes('.settings-body-wrap{display:grid;grid-template-rows:0fr'));
+  assert(css.includes('.settings-section.open .settings-body-wrap{grid-template-rows:1fr'));
+  A.setSettingsOpen('profile');
+});
+check('landscape/wide sidebar is fixed, only main scrolls', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'styles.css'), 'utf8');
+  assert(css.includes('@media(min-width:761px)'));
+  assert(css.includes('.sidebar{position:fixed;left:0;top:0;bottom:0;width:250px;height:auto'));
+  assert(css.includes('.sidebar #nav{flex:1 1 auto;min-height:0;overflow-y:auto'));
+  assert(css.includes('.main{grid-column:2'));
+});
 check('overlay markup + animation CSS present, real photo only', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'styles.css'), 'utf8');
@@ -354,9 +398,16 @@ check('overlay markup + animation CSS present, real photo only', () => {
     assert(html.includes(id), 'missing #' + id);
   assert(html.includes('assets/avatar-full.png'), 'full figure cutout used');
   assert(!html.includes('float-ring'), 'no circle ring on floating avatar');
-  for (const name of ['avatarIdle', 'avatarTapTwirl', 'avatarWiggle', 'avatarHop',
-    'avatarLand', 'avatarGlow', 'avatarPerch', 'sleepZ', 'touch-action:none', 'prefers-reduced-motion'])
+  for (const name of ['avatarBreathe', 'avatarHeadTilt', 'avatarSkirtSway',
+    'avatarDupattaSway', 'avatarParrotBob', 'avatarTapTwirl', 'avatarPageRise',
+    'avatarSettle', 'avatarBadgePulse', 'sleepZ', 'touch-action:none', 'prefers-reduced-motion'])
     assert(css.includes(name), 'missing CSS: ' + name);
+  for (const shake of ['avatarWiggle', 'avatarHop', 'avatarLand', 'avatarPerch', 'avatarIdle'])
+    assert(!css.includes(shake), 'shaking animation must be gone: ' + shake);
+  for (const layer of ['avatar-head.png','avatar-torso.png','avatar-skirt.png',
+    'avatar-dupatta.png','avatar-parrot.png'])
+    assert(html.includes(layer), 'missing avatar layer: ' + layer);
+  assert(html.includes('layer-head') && html.includes('layer-parrot'));
   assert(css.includes('html[data-reduce-motion="1"] .float-figure'));
   assert(css.includes('.float-figure{') && css.includes('border-radius:0'), 'figure alone, no circle');
   assert(!css.includes('SAMPLE') && !html.includes('SAMPLE'));
@@ -405,7 +456,7 @@ check('perch target sits on card top edge, clear of tile', () => {
   await $el('#loginForm').onsubmit({ preventDefault(){} });
   check('login with demo password opens app + dashboard renders', () => {
     assert(!$el('#app').classList.contains('hidden'));
-    assert($el('#view').innerHTML.includes('Money In'));
+    assert($el('#view').innerHTML.includes('Money left'));
     assert.strictEqual($el('#pageTitle').textContent, 'Dashboard');
   });
   check('first-run welcome checklist shows', () => {

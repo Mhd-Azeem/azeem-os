@@ -380,18 +380,10 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb{background:#cfd6c4}
 .float-avatar.dragging{cursor:grabbing}
 .float-inner{display:block;width:100%;height:100%;transform-style:preserve-3d}
 .float-avatar.twirling .float-inner{animation:avatarTapTwirl .92s cubic-bezier(.22,1,.36,1)}
-.float-ring{width:76px;height:76px;animation:avatarIdle 9s ease-in-out infinite}
+.float-ring{width:76px;height:76px}
 .float-avatar.dragging .float-ring{animation-play-state:paused}
 .float-ring img{pointer-events:none;-webkit-user-drag:none}
-@keyframes avatarIdle{
- 0%,100%{transform:translate(0,0) rotate(0deg) rotateY(0deg) scale(1)}
- 18%{transform:translate(1px,-4px) rotate(-1.6deg) rotateY(0deg) scale(1.035)}
- 36%{transform:translate(3px,-1px) rotate(1.4deg) rotateY(0deg) scale(1.012)}
- 52%{transform:translate(0,-5px) rotate(-1deg) rotateY(0deg) scale(1.04)}
- 68%{transform:translate(-3px,-2px) rotate(1.6deg) rotateY(0deg) scale(1.015)}
- 78%{transform:translate(0,-4px) rotate(0deg) rotateY(0deg) scale(1.03)}
- 88%{transform:translate(0,-6px) rotate(0deg) rotateY(180deg) scale(1.03)}
- 97%,100%{transform:translate(0,0) rotate(0deg) rotateY(360deg) scale(1)}}
+
 @keyframes avatarTapTwirl{
  0%{transform:translateY(0) rotateY(0deg) scale(1)}
  45%{transform:translateY(-9px) rotateY(180deg) scale(1.06)}
@@ -419,19 +411,11 @@ html[data-reduce-motion="1"] .float-avatar.snapping{transition:none}
 /* ===== v8.1: extra avatar animations (effects only, photo unchanged) ===== */
 .float-avatar.snapping{transition:transform .42s cubic-bezier(.34,1.45,.64,1)}
 .float-wiggle{display:block;width:100%;height:100%}
-.float-avatar.has-reminder .float-wiggle{animation:avatarWiggle 6s ease-in-out infinite}
-@keyframes avatarWiggle{0%,86%,100%{transform:rotate(0deg)}
- 89%{transform:rotate(-4deg)}92%{transform:rotate(4deg)}
- 95%{transform:rotate(-2.5deg)}98%{transform:rotate(1.5deg)}}
+
 .float-avatar.dragging .float-inner{transform:rotate(var(--drag-tilt,0deg)) scale(1.09);
  transition:transform .18s ease}
-.float-avatar.landed .float-inner{animation:avatarLand .55s cubic-bezier(.34,1.56,.64,1)}
-@keyframes avatarLand{0%{transform:scale(1.08,.92)}45%{transform:scale(.96,1.05)}
- 75%{transform:scale(1.02,.99)}100%{transform:scale(1,1)}}
-.float-avatar.hop .float-inner{animation:avatarHop .62s cubic-bezier(.22,1,.36,1)}
-@keyframes avatarHop{0%{transform:translateY(0) scale(1)}
- 35%{transform:translateY(-13px) scale(1.04)}70%{transform:translateY(1px) scale(.98,1.02)}
- 100%{transform:translateY(0) scale(1)}}
+
+
 .float-ring{box-shadow:0 0 0 3px rgba(182,255,0,.16),0 0 22px rgba(182,255,0,.28),0 14px 30px rgba(0,0,0,.42)}
 .float-badge{position:absolute;z-index:3;top:-3px;right:-3px;min-width:21px;height:21px;
  padding:0 5px;border-radius:99px;background:#ffcc00;color:#171200;border:2px solid #0a0a0a;
@@ -462,13 +446,10 @@ html[data-reduce-motion="1"] @media(prefers-reduced-motion:reduce){
 }}
 
 /* v8.2: subtle glow pulse + perch/sitting on card edges */
-.float-ring{animation:avatarIdle 9s ease-in-out infinite,avatarGlow 3.8s ease-in-out infinite}
 @keyframes avatarGlow{0%,100%{box-shadow:0 0 0 3px rgba(182,255,0,.13),0 0 14px rgba(182,255,0,.16),0 14px 30px rgba(0,0,0,.42)}
  50%{box-shadow:0 0 0 5px rgba(182,255,0,.07),0 0 26px rgba(182,255,0,.34),0 16px 32px rgba(0,0,0,.44)}}
 .float-avatar.perch-move{transition:transform .95s cubic-bezier(.22,1,.36,1)}
-.float-avatar.perched .float-inner{animation:avatarPerch 3.6s ease-in-out infinite}
-@keyframes avatarPerch{0%,100%{transform:translateY(0) scale(1.02,.965)}
- 50%{transform:translateY(-3px) scale(1.005,.985)}}
+
 .float-avatar.perched .float-ring{animation-duration:11s,4.6s}
 html[data-reduce-motion="1"] .float-avatar.perched .float-inner{animation:none!important}
 html[data-reduce-motion="1"] .float-avatar.perch-move{transition:none}
@@ -481,7 +462,7 @@ html[data-reduce-motion="1"] .float-avatar.perch-move{transition:none}
 .float-avatar{width:93px;height:160px}
 .float-figure{display:block;width:100%;height:100%;background:none;border:none;
  border-radius:0;overflow:visible;box-shadow:none;
- animation:avatarIdle 9s ease-in-out infinite,avatarFigureGlow 3.8s ease-in-out infinite}
+ animation:avatarDrift 11s ease-in-out infinite}
 .float-figure img{width:100%;height:100%;object-fit:contain;display:block;
  pointer-events:none;-webkit-user-drag:none;
  filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
@@ -508,3 +489,263 @@ html[data-reduce-motion="1"] .avatar-login .avatar-full-img{animation:none!impor
 @media(max-width:760px){
  .float-avatar{width:76px;height:130px}
  .avatar-login .avatar-full-img{height:150px}}
+
+/* ===== v10: simple dashboard + collapsible settings + lifelike avatar =====
+   Avatar: layered puppet from the exact cutout (head/hair, torso, skirt,
+   dupatta, parrot — soft feathered masks, no seams). Slow, smooth, natural
+   motion only. No shaking/wiggle/bounce, no sparkles, full figure alone. */
+
+/* --- Simple dashboard --- */
+body[data-view="dashboard"] .command-wrap{display:none}
+.dash-simple{display:flex;flex-direction:column;gap:18px;max-width:980px;margin:0 auto;width:100%}
+.dash-simple .greeting-bar{padding:22px}
+.dash-simple .greeting-text strong{font-size:1.35rem}
+.dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dash-card{text-align:left;cursor:pointer;font:inherit;color:var(--text);min-height:132px;gap:6px}
+.dash-card:hover{border-color:rgba(182,255,0,.55)}
+.dash-label{font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.dash-stat{font-size:2.15rem;line-height:1.1}
+.dash-due{gap:10px}
+.dash-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dash-action{min-height:54px;font-size:1rem;border-radius:16px}
+@media(max-width:760px){
+ .dash-grid{gap:12px}
+ .dash-card{min-height:118px;padding:16px}
+ .dash-stat{font-size:1.65rem}
+ .dash-actions{grid-template-columns:minmax(0,1fr)}
+ .dash-simple .greeting-bar{padding:18px}
+}
+
+/* --- Collapsible settings (accordion, single-open) --- */
+.settings-search input{min-height:50px;border-radius:14px;font-size:16px}
+.settings-section{padding:0;overflow:hidden}
+.settings-head{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;
+ padding:16px 20px;background:none;border:none;cursor:pointer;font:inherit;
+ color:var(--text);text-align:left}
+.settings-head:hover{background:rgba(182,255,0,.05)}
+.settings-head-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.settings-title{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.settings-summary{font-size:.88rem}
+.settings-chevron{flex:none;font-size:1.5rem;line-height:1;color:var(--muted);
+ transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.settings-section.open .settings-chevron{transform:rotate(90deg);color:var(--lime)}
+.settings-body-wrap{display:grid;grid-template-rows:0fr;visibility:hidden;
+ transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),visibility .38s}
+.settings-section.open .settings-body-wrap{grid-template-rows:1fr;visibility:visible}
+.settings-body{overflow:hidden;min-height:0;padding:0 20px}
+.settings-section.open .settings-body{padding-bottom:20px}
+.settings-body .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.settings-body .settings-grid>form,.settings-body .settings-grid>p,
+.settings-body .settings-grid>.actions{grid-column:1/-1}
+html[data-theme="light"] .settings-head:hover{background:rgba(140,220,0,.08)}
+html[data-theme="light"] .settings-section.open .settings-chevron{color:#4c7a00}
+html[data-reduce-motion="1"] .settings-body-wrap,
+html[data-reduce-motion="1"] .settings-chevron{transition:none}
+@media(prefers-reduced-motion:reduce){
+ .settings-body-wrap,.settings-chevron{transition:none}}
+@media(max-width:760px){
+ .settings-head{padding:15px 16px;min-height:64px}
+ .settings-body{padding:0 16px}
+ .settings-section.open .settings-body{padding-bottom:16px}
+ .settings-body .settings-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* --- Lifelike layered avatar: slow + smooth, no shaking --- */
+.float-wiggle{animation:none!important}
+.float-avatar.has-reminder .float-wiggle{animation:none!important}
+.float-figure{position:relative;display:block;width:100%;height:100%;
+ background:none;border:none;border-radius:0;overflow:visible;box-shadow:none;
+ animation:avatarDrift 11s ease-in-out infinite,avatarShadow 7s ease-in-out infinite}
+@keyframes avatarDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes avatarShadow{
+ 0%,100%{filter:drop-shadow(0 9px 12px rgba(0,0,0,.42)) drop-shadow(0 0 4px rgba(182,255,0,.08))}
+ 50%{filter:drop-shadow(0 12px 15px rgba(0,0,0,.36)) drop-shadow(0 0 10px rgba(182,255,0,.20))}}
+.avatar-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+ display:block;pointer-events:none;-webkit-user-drag:none;will-change:transform}
+.layer-skirt{transform-origin:50% 56%;animation:avatarSkirtSway 7.6s ease-in-out infinite}
+@keyframes avatarSkirtSway{
+ 0%,100%{transform:rotate(-.35deg) translateX(-.4px)}
+ 50%{transform:rotate(.35deg) translateX(.4px)}}
+.layer-torso{transform-origin:50% 58%;animation:avatarBreathe 4.8s ease-in-out infinite}
+@keyframes avatarBreathe{
+ 0%,100%{transform:scaleY(1) translateY(0)}
+ 45%{transform:scaleY(1.013) translateY(-.7px)}
+ 70%{transform:scaleY(1.008) translateY(-.4px)}}
+.layer-dupatta{transform-origin:72% 30%;animation:avatarDupattaSway 8.4s ease-in-out .9s infinite}
+@keyframes avatarDupattaSway{
+ 0%,100%{transform:rotate(-.3deg) translateX(-.3px)}
+ 50%{transform:rotate(.55deg) translateX(.8px)}}
+.layer-head{transform-origin:50% 30%;animation:avatarHeadTilt 6.6s ease-in-out .4s infinite}
+@keyframes avatarHeadTilt{
+ 0%,100%{transform:rotate(-.65deg) translateY(0)}
+ 38%{transform:rotate(.25deg) translateY(-.8px)}
+ 62%{transform:rotate(.6deg) translateY(-.3px)}
+ 82%{transform:rotate(-.2deg) translateY(-.6px)}}
+.layer-parrot{transform-origin:70% 26%;animation:avatarParrotBob 5.8s ease-in-out 1.3s infinite}
+@keyframes avatarParrotBob{
+ 0%,100%{transform:translateY(0) rotate(0deg)}
+ 30%{transform:translateY(-1px) rotate(-1.1deg)}
+ 55%{transform:translateY(-.4px) rotate(.5deg)}
+ 78%{transform:translateY(-.9px) rotate(-.6deg)}}
+/* tap twirl: slower + smoother */
+.float-avatar.twirling .float-inner{animation:avatarTapTwirl 1.6s cubic-bezier(.37,0,.23,1)}
+@keyframes avatarTapTwirl{
+ 0%{transform:translateY(0) rotateY(0deg) scale(1)}
+ 50%{transform:translateY(-6px) rotateY(180deg) scale(1.03)}
+ 100%{transform:translateY(0) rotateY(360deg) scale(1)}}
+/* page change: gentle rise, no hop bounce */
+.float-avatar.hop .float-inner{animation:avatarPageRise 1.05s cubic-bezier(.22,1,.36,1)}
+@keyframes avatarPageRise{
+ 0%{transform:translateY(0)}45%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+/* landing: soft settle, no squash */
+.float-avatar.landed .float-inner{animation:avatarSettle .9s cubic-bezier(.22,1,.36,1)}
+@keyframes avatarSettle{
+ 0%{transform:scale(.992)}55%{transform:scale(1.004)}100%{transform:scale(1)}}
+.float-avatar.snapping{transition:transform .55s cubic-bezier(.22,1,.36,1)}
+.float-avatar.perch-move{transition:transform 1.4s cubic-bezier(.37,0,.23,1)}
+.float-avatar.perched .float-inner{animation:none}
+.float-avatar.perched .layer-head{animation-duration:8.5s}
+.float-avatar.perched .layer-torso{animation-duration:6s}
+.float-avatar.perched .layer-skirt{animation-duration:10s}
+.float-avatar.dragging .float-inner{transform:rotate(var(--drag-tilt,0deg)) scale(1.03);
+ transition:transform .35s ease}
+.float-avatar.dragging .avatar-layer{animation-play-state:paused}
+/* reminder: gentle badge + glow pulse only, no wiggle shake */
+.float-avatar.has-reminder .float-badge{animation:avatarBadgePulse 2.6s ease-in-out infinite}
+@keyframes avatarBadgePulse{
+ 0%,100%{box-shadow:0 0 0 0 rgba(255,204,0,.45)}
+ 50%{box-shadow:0 0 0 6px rgba(255,204,0,0)}}
+.float-avatar.sleeping .float-figure{animation-duration:16s,10s;
+ filter:saturate(.85) brightness(.92)}
+.float-avatar.sleeping .layer-head{animation-duration:11s}
+.float-avatar.sleeping .layer-torso{animation-duration:8s}
+.float-avatar.sleeping .layer-parrot{animation-duration:10s}
+.avatar-login .avatar-full-img{animation:avatarDrift 7s ease-in-out infinite}
+html[data-reduce-motion="1"] .float-figure,html[data-reduce-motion="1"] .avatar-layer,
+html[data-reduce-motion="1"] .float-badge,html[data-reduce-motion="1"] .float-inner{
+ animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ .float-figure,.avatar-layer,.float-badge,.float-inner{animation:none!important}}
+
+/* v10.1: landscape/wide — sidebar fixed full height, only main scrolls */
+@media(min-width:761px){
+ .app{grid-template-columns:250px minmax(0,1fr)}
+ .sidebar{position:fixed;left:0;top:0;bottom:0;width:250px;height:auto;
+  overflow:hidden;z-index:35}
+ .sidebar #nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+ .sidebar .brand,.sidebar .side-foot{flex:none}
+ .main{grid-column:2;min-width:0}
+}
+@media print{.sidebar{display:none!important}.main{grid-column:1}}
+
+/* v10.2: dashboard premium-clean polish (brand colours, calm) */
+.dash-simple{gap:20px}
+.dash-simple .greeting-bar{
+ background:radial-gradient(520px 220px at 85% -40%,rgba(182,255,0,.22),transparent 60%),
+  linear-gradient(135deg,#18230a 0%,#101010 55%,#0a0a0a 100%);
+ border:1px solid rgba(182,255,0,.28);border-radius:22px;padding:26px 24px;
+ box-shadow:0 18px 44px rgba(0,0,0,.38)}
+.dash-simple .greeting-text{gap:5px}
+.dash-simple .greeting-text strong{font-size:1.5rem;letter-spacing:-.02em}
+.dash-simple .greeting-text .muted{font-size:1rem}
+.dash-card{border-radius:20px;padding:20px;gap:8px;justify-content:center;
+ background:linear-gradient(180deg,var(--panel2),var(--panel));
+ box-shadow:0 1px 2px rgba(0,0,0,.3),0 12px 28px rgba(0,0,0,.20);
+ transition:border-color .25s ease,transform .25s ease}
+.dash-card:hover{transform:translateY(-2px)}
+.dash-card-top{display:flex;align-items:center;gap:9px}
+.dash-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;
+ border-radius:10px;background:rgba(182,255,0,.13);color:var(--lime);
+ font-size:.82rem;font-weight:900}
+.dash-stat{font-size:2.3rem;letter-spacing:-.03em}
+.dash-due{border-radius:20px;padding:20px}
+.dash-action{border-radius:16px;font-weight:800}
+html[data-theme="light"] .dash-simple .greeting-bar{
+ background:radial-gradient(520px 220px at 85% -40%,rgba(140,220,0,.30),transparent 60%),
+  linear-gradient(135deg,#f2f8df 0%,#ffffff 60%);
+ border-color:rgba(120,190,0,.4);box-shadow:0 14px 34px rgba(30,45,10,.10)}
+html[data-theme="light"] .dash-icon{background:rgba(140,220,0,.18);color:#4c7a00}
+html[data-theme="light"] .dash-card{box-shadow:0 1px 2px rgba(30,45,10,.05),0 12px 26px rgba(30,45,10,.08)}
+html[data-reduce-motion="1"] .dash-card{transition:none}
+@media(prefers-reduced-motion:reduce){.dash-card{transition:none}}
+@media(max-width:760px){
+ .dash-simple{gap:16px}
+ .dash-simple .greeting-bar{padding:20px 18px;border-radius:20px}
+ .dash-simple .greeting-text strong{font-size:1.32rem}
+ .dash-card{padding:16px;border-radius:18px}
+ .dash-stat{font-size:1.72rem}
+}
+body[data-view="dashboard"] .topbar-actions{flex:0 0 auto;margin-left:auto;justify-content:flex-end}
+
+/* v10.3: dashboard hero double-exposure (Azeem's AZ mark, blended) */
+.dash-simple .greeting-bar{position:relative;overflow:hidden;align-items:center}
+.hero-bg{position:absolute;right:-14px;top:50%;height:190%;width:auto;max-width:none;
+ transform:translateY(-50%);opacity:.30;mix-blend-mode:screen;pointer-events:none;
+ -webkit-mask-image:radial-gradient(closest-side,#000 30%,transparent 78%);
+ mask-image:radial-gradient(closest-side,#000 30%,transparent 78%)}
+.hero-pic{position:relative;z-index:1;width:46px;height:46px;flex:none;border-radius:50%;
+ object-fit:cover;border:2px solid rgba(182,255,0,.65);
+ box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.dash-simple .greeting-text{position:relative;z-index:1}
+html[data-theme="light"] .hero-bg{opacity:.20;mix-blend-mode:multiply}
+html[data-theme="light"] .hero-pic{border-color:rgba(120,190,0,.7)}
+
+body[data-view="dashboard"] .title-wrap{margin-right:auto;text-align:left}
+
+/* v10.4: taller greeting hero, clear side photo panel (no double exposure) */
+.dash-simple .greeting-bar{min-height:148px;padding:24px;gap:18px}
+.dash-simple .greeting-text{flex:1;min-width:0;justify-content:center}
+.hero-photo{position:relative;z-index:1;flex:none;width:96px;height:112px;
+ border-radius:18px;overflow:hidden;border:1px solid rgba(182,255,0,.45);
+ box-shadow:0 12px 26px rgba(0,0,0,.38)}
+.hero-photo img{width:100%;height:100%;object-fit:cover;display:block}
+html[data-theme="light"] .hero-photo{border-color:rgba(120,190,0,.55);
+ box-shadow:0 10px 22px rgba(30,45,10,.16)}
+@media(max-width:760px){
+ .dash-simple .greeting-bar{min-height:140px;padding:20px 18px;gap:14px}
+ .hero-photo{width:84px;height:104px;border-radius:16px}
+ .dash-simple .greeting-text strong{font-size:1.28rem}
+}
+
+/* v10.5: professional green fades only (deep green + lime, neutrals) */
+.dash-simple .greeting-bar{
+ background:radial-gradient(540px 240px at 88% -50%,rgba(182,255,0,.30),transparent 62%),
+  linear-gradient(135deg,#1d3310 0%,#121a0c 55%,#0a0f08 100%)}
+.dash-grid .dash-card:nth-child(1){
+ background:linear-gradient(145deg,rgba(182,255,0,.24),rgba(46,90,20,.10) 55%,var(--panel));
+ border-color:rgba(182,255,0,.42)}
+.dash-grid .dash-card:nth-child(1) .dash-icon{background:rgba(182,255,0,.22);color:var(--lime)}
+.dash-grid .dash-card:nth-child(2){
+ background:linear-gradient(215deg,rgba(120,200,40,.20),rgba(30,70,25,.08) 55%,var(--panel));
+ border-color:rgba(140,220,60,.34)}
+.dash-grid .dash-card:nth-child(2) .dash-icon{background:rgba(140,220,60,.20);color:#a8e063}
+.dash-grid .dash-card:nth-child(2) .dash-stat{color:#c6f08a}
+.dash-grid .dash-card:nth-child(3){
+ background:linear-gradient(160deg,rgba(60,140,60,.24),rgba(20,60,30,.08) 58%,var(--panel));
+ border-color:rgba(90,180,90,.34)}
+.dash-grid .dash-card:nth-child(3) .dash-icon{background:rgba(90,180,90,.22);color:#8fd694}
+.dash-grid .dash-card:nth-child(3) .dash-stat{color:#a9dfae}
+.dash-grid .dash-card:nth-child(4){
+ background:linear-gradient(200deg,rgba(182,255,0,.14),rgba(35,80,35,.12) 55%,var(--panel));
+ border-color:rgba(182,255,0,.28)}
+.dash-grid .dash-card:nth-child(4) .dash-icon{background:rgba(182,255,0,.16);color:#cdea9a}
+.dash-grid .dash-card:nth-child(4) .dash-stat{color:#d7efae}
+html[data-theme="light"] .dash-simple .greeting-bar{
+ background:radial-gradient(540px 240px at 88% -50%,rgba(140,220,0,.40),transparent 62%),
+  linear-gradient(135deg,#e9f5d2 0%,#f7fbf0 58%,#ffffff 100%)}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(1){
+ background:linear-gradient(145deg,rgba(140,220,0,.30),#ffffff 64%);border-color:rgba(120,190,0,.48)}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(1) .dash-stat{color:#477a00}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(1) .dash-icon{color:#477a00}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(2){
+ background:linear-gradient(215deg,rgba(120,200,40,.26),#ffffff 64%);border-color:rgba(105,175,35,.42)}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(2) .dash-stat{color:#527f14}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(2) .dash-icon{color:#527f14}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(3){
+ background:linear-gradient(160deg,rgba(90,180,90,.26),#ffffff 64%);border-color:rgba(70,150,70,.40)}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(3) .dash-stat{color:#2e6b34}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(3) .dash-icon{color:#2e6b34}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(4){
+ background:linear-gradient(200deg,rgba(182,255,0,.22),#ffffff 64%);border-color:rgba(120,190,0,.36)}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(4) .dash-stat{color:#5c8218}
+html[data-theme="light"] .dash-grid .dash-card:nth-child(4) .dash-icon{color:#5c8218}
