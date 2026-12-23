@@ -272,6 +272,32 @@ check('help view documents shortcuts + commands', () => {
   assert(html.includes('welcome checklist'));
 });
 
+console.log('Floating tabs + side menu:');
+check('mobile floating tile has exactly 5 main tabs', () => {
+  eq(A.MOBILE_TABS.map(t => t[2]), ['Home','Money','Projects','Tasks','Settings']);
+  const html = A.mobileTabsHtml();
+  assert.strictEqual((html.match(/class="tab-btn/g) || []).length, 5);
+  assert(html.includes('data-tab="dashboard"') && html.includes('data-tab="settings"'));
+  assert(!html.includes('data-tab="more"') && !html.includes('>Menu<'));
+  eq(A.MOBILE_TABS.map(t => t[0]), ['dashboard','money','projects','tasks','settings']);
+});
+check('side menu groups contain every view exactly once', () => {
+  const ids = A.SIDE_GROUPS.flatMap(g => g[1]);
+  eq([...ids].sort(), A.VIEWS.map(v => v[0]).sort());
+  const html = A.sideMenuHtml();
+  for (const [id] of A.VIEWS) assert(html.includes(`data-view="${id}"`), 'missing in side menu: ' + id);
+  for (const g of ['Main','Business','Personal','App']) assert(html.includes(g), 'missing group ' + g);
+});
+check('Settings tab active in Settings, no tab active for side-menu views', () => {
+  A._setView('settings');
+  assert(A.mobileTabsHtml().includes('tab-btn active" data-tab="settings"'));
+  A._setView('crm');
+  assert(!A.mobileTabsHtml().includes('tab-btn active'));
+  A._setView('money');
+  assert(A.mobileTabsHtml().includes('tab-btn active" data-tab="money"'));
+  A._setView('dashboard');
+});
+
 /* ---- Fake-DOM smoke test: boot, login, render, welcome, bell, keys ---- */
 (async () => {
   console.log('DOM smoke (fake DOM):');

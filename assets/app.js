@@ -105,7 +105,7 @@ async function api(path,opts={}){const r=await fetch('/api'+path,{...opts,header
 async function detectApi(){try{const r=await fetch('/api/health');apiMode=r.ok}catch(e){apiMode=false}
  if(!HAS_DOM)return;
  $('#modeNote').textContent=apiMode?'Connected mode: Cloudflare API detected. Use your production password.':'Demo mode: works on this device with local storage. Temporary demo password is in the README — change it in Settings.';
- $('#modeBadge').textContent=apiMode?'CLOUDFLARE':'DEMO';}
+ $('#modeBadge').textContent=apiMode?'CLOUDFLARE':'DEMO';$$('.side-mode').forEach(el=>el.textContent=apiMode?'CLOUDFLARE':'DEMO');}
 async function loadApiState(){const data=await api('/state');state=data.state||{};COLLECTIONS.forEach(c=>state[c]=state[c]||[]);
  if(!COLLECTIONS.some(c=>state[c].length)){state=seed();await api('/state',{method:'PUT',body:JSON.stringify({state})})}}
 async function persist(collection,item,action='upsert'){saveLocal();
@@ -155,10 +155,39 @@ const VIEWS=[
  ['automation','⚡','Reminders','Things that need your attention now, plus your weekly summary.'],
  ['help','?','Help','How to use every part of Azeem OS, in simple words.'],
  ['settings','⚙','Settings','Profile, appearance, language, business, notifications, security, data and about.']];
-let _navCache='';function renderNav(){if(_navCache===currentView&&$('#nav').innerHTML)return;_navCache=currentView;const html=VIEWS.map(([id,ico,label])=>`<button class="nav-btn ${currentView===id?'active':''}" data-view="${id}"><span class="ico">${ico}</span>${label}</button>`).join('');
- $('#nav').innerHTML=html;$('#mobileNav').innerHTML=html;
- $$('.nav-btn').forEach(b=>b.onclick=()=>gotoView(b.dataset.view))}
-function gotoView(view,focusCollection){currentView=view;editing={};render();
+/* Mobile: floating tile with ONLY the 5 main tabs. Everything else
+   lives in the slide-in side menu (hamburger ☰ in the topbar). Desktop keeps
+   the full sidebar. */
+const MOBILE_TABS=[['dashboard','⌂','Home'],['money','Rs','Money'],['projects','▦','Projects'],['tasks','✓','Tasks'],['settings','⚙','Settings']];
+const SIDE_GROUPS=[['Main',['dashboard','money','crm','projects','tasks']],
+ ['Business',['invoices','calendar','content','documents','reports']],
+ ['Personal',['life','search','automation']],
+ ['App',['help','settings']]];
+const viewById=id=>VIEWS.find(v=>v[0]===id);
+function navBtnHtml(id){const v=viewById(id);if(!v)return'';
+ return `<button class="nav-btn ${currentView===id?'active':''}" data-view="${id}"${currentView===id?' aria-current="page"':''}><span class="ico">${v[1]}</span>${v[2]}</button>`}
+function sideMenuHtml(){return SIDE_GROUPS.map(([label,ids])=>
+ `<div class="side-group"><div class="side-group-label">${label}</div>${ids.map(navBtnHtml).join('')}</div>`).join('')}
+function mobileTabsHtml(){
+ return MOBILE_TABS.map(([id,ico,label])=>{const active=currentView===id;
+  return `<button class="tab-btn ${active?'active':''}" data-tab="${id}" aria-label="${label}"${active?' aria-current="page"':''}><span class="tab-ico">${ico}</span><span class="tab-label">${label}</span></button>`}).join('')}
+let sideMenuOpen=false;
+function toggleSideMenu(force){sideMenuOpen=force!=null?!!force:!sideMenuOpen;
+ const menu=$('#sideMenu'),back=$('#sideBackdrop'),btn=$('#menuBtn');
+ if(menu){menu.classList.toggle('open',sideMenuOpen);menu.setAttribute('aria-hidden',sideMenuOpen?'false':'true')}
+ if(back)back.classList.toggle('hidden',!sideMenuOpen);
+ if(btn)btn.setAttribute('aria-expanded',sideMenuOpen?'true':'false');
+ if(typeof document!=='undefined'&&document.body&&document.body.classList)
+  document.body.classList.toggle('side-open',sideMenuOpen);
+ return sideMenuOpen}
+let _navCache='';function renderNav(){if(_navCache===currentView&&$('#nav').innerHTML)return;_navCache=currentView;
+ $('#nav').innerHTML=VIEWS.map(([id])=>navBtnHtml(id)).join('');
+ const side=$('#sideNav');if(side)side.innerHTML=sideMenuHtml();
+ const mob=$('#mobileNav');if(mob)mob.innerHTML=mobileTabsHtml();
+ $$('#nav .nav-btn, #sideNav .nav-btn').forEach(b=>b.onclick=()=>{toggleSideMenu(false);gotoView(b.dataset.view)});
+ $$('#mobileNav .tab-btn').forEach(b=>b.onclick=()=>{toggleSideMenu(false);gotoView(b.dataset.tab)});
+ const mb=$('#menuBtn');if(mb)mb.classList.toggle('active',!MOBILE_TABS.some(([id])=>id===currentView))}
+function gotoView(view,focusCollection){toggleSideMenu(false);currentView=view;editing={};render();
  if(focusCollection)focusForm(focusCollection);else window.scrollTo({top:0,behavior:'smooth'})}
 function focusForm(collection,fieldName){const form=document.querySelector(`.crud-form[data-collection="${collection}"]`);
  if(!form)return;form.scrollIntoView({behavior:'smooth',block:'start'});
@@ -743,7 +772,7 @@ function quickAdd(kind){const q=QUICK_ADD[kind];if(!q)return;
  currentView=q.view;editing={};closePanels();render();focusForm(q.collection,q.focus)}
 function toggleQuickMenu(force){const m=$('#quickMenu');if(!m)return;
  m.classList.toggle('hidden',force!=null?!force:!m.classList.contains('hidden'))}
-function closePanels(){toggleQuickMenu(false);toggleBellPanel(false)}
+function closePanels(){toggleQuickMenu(false);toggleBellPanel(false);toggleSideMenu(false)}
 
 /* ---------- First-run welcome checklist / tour ---------- */
 const WELCOME_ITEMS=[
@@ -839,7 +868,11 @@ function init(){applySettings();
     $('#loginError').textContent='Wrong password. Temporary password is azeem123 (8 characters) until you set your own.';return}}
   const expected=localStorage.getItem(PW_KEY)||'azeem123';
   if(pw===expected)await enterApp();else $('#loginError').textContent='Wrong demo password. Temporary demo password is in the README / final report.'};
- $('#logoutBtn').onclick=()=>{token='';localStorage.removeItem('azeem_os_token');location.reload()};
+ const lock=()=>{token='';localStorage.removeItem('azeem_os_token');location.reload()};
+ $('#logoutBtn').onclick=lock;$$('[data-lock]').forEach(b=>b.onclick=lock);
+ const mb=$('#menuBtn');if(mb)mb.onclick=e=>{e.stopPropagation();toggleQuickMenu(false);toggleBellPanel(false);toggleSideMenu()};
+ const sb2=$('#sideBackdrop');if(sb2)sb2.onclick=()=>toggleSideMenu(false);
+ const sc=$('#sideCloseBtn');if(sc)sc.onclick=()=>toggleSideMenu(false);
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._installPrompt=e});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  detectApi();}
@@ -847,7 +880,7 @@ if(HAS_DOM&&$('#loginForm'))init();
 
 /* Exposed for the headless Node test harness (tests/v2.test.js).
    Harmless in the browser. */
-globalThis.AzeemOS={COLLECTIONS,VIEWS,RENDER,seed,totalsOf,invoiceTotal,isValidDateStr,validateItem,
+globalThis.AzeemOS={COLLECTIONS,VIEWS,MOBILE_TABS,SIDE_GROUPS,sideMenuHtml,mobileTabsHtml,toggleSideMenu,RENDER,seed,totalsOf,invoiceTotal,isValidDateStr,validateItem,
  removeItem,restoreItem,searchAll,calendarEvents,monthlyProfitReport,clientReport,contentReport,
  toCSV,reportCSV,remindersOf,parseCommand,typeLabel,stageLabel,
  _setState:s=>{state=s},_getState:()=>state,_setView:v=>{currentView=v},settings:()=>settings,updateSetting,applySettings,loadSettings,DEFAULT_SETTINGS,SETTINGS_KEY,LS_KEY};

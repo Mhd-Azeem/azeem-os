@@ -1,4 +1,4 @@
-const CACHE='azeem-os-v3-original';
+const CACHE='azeem-os-v5-settings-tab';
 const ASSETS=['./','index.html','assets/styles.css','assets/app.js','assets/icon.svg','manifest.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys()

@@ -28,7 +28,7 @@
   </aside>
   <main class="main">
     <header class="topbar">
-      <div><h2 id="pageTitle">Dashboard</h2><p id="pageSub" class="muted"></p></div>
+      <button id="menuBtn" class="btn menu-btn" aria-label="Open side menu" aria-controls="sideMenu" aria-expanded="false">☰</button><div class="title-wrap"><h2 id="pageTitle">Dashboard</h2><p id="pageSub" class="muted"></p></div>
       <div class="topbar-actions">
         <div class="command-wrap">
           <input id="commandInput" placeholder='Command: "add expense 2500 food" · "task call client tomorrow" · "search Halid"'>
@@ -42,7 +42,14 @@
     <section id="view"></section>
     <footer class="muted small">Azeem OS v2 · Black / neon lime / white / silver · Your main original data. Press ? for Help, / to search, n to quick-add.</footer>
   </main>
-  <nav id="mobileNav" class="mobile-nav"></nav>
+  <div id="sideBackdrop" class="side-backdrop hidden"></div>
+  <aside id="sideMenu" class="side-menu" aria-label="Side menu" aria-hidden="true">
+    <div class="brand"><div class="logo small-logo">AZ<span>OS</span></div><div><strong>Azeem OS</strong><small>All sections</small></div>
+    <button id="sideCloseBtn" class="btn ghost side-close" aria-label="Close side menu">✕</button></div>
+    <nav id="sideNav"></nav>
+    <div class="side-foot"><span class="badge side-mode">DEMO</span><button class="btn ghost" data-lock>Lock</button></div>
+  </aside>
+  <nav id="mobileNav" class="mobile-nav" aria-label="Main tabs"></nav>
   <div id="quickMenu" class="quick-menu hidden">
     <button class="btn" data-quick="money-in">＋ Money In</button>
     <button class="btn" data-quick="money-out">＋ Money Out</button>
