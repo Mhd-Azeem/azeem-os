@@ -1,5 +1,5 @@
-const CACHE='azeem-os-v8-floating-avatar';
-const ASSETS=['./','index.html','assets/styles.css','assets/app.js','assets/icon.svg','assets/avatar.jpg','manifest.json'];
+const CACHE='azeem-os-v9-full-figure-avatar';
+const ASSETS=['./','index.html','assets/styles.css','assets/app.js','assets/icon.svg','assets/avatar.jpg','assets/avatar-full.png','manifest.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys()
   .then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))

@@ -300,31 +300,33 @@ check('Settings tab active in Settings, no tab active for side-menu views', () =
 
 console.log('Floating avatar overlay:');
 check('avatar size + bottom reserve clear tile/quick-add', () => {
-  assert.strictEqual(A.avatarSizeFor(390), 64);
-  assert.strictEqual(A.avatarSizeFor(1440), 76);
+  eq(A.avatarSizeFor(390), { w: 76, h: 130 });
+  eq(A.avatarSizeFor(1440), { w: 93, h: 160 });
   assert(A.avatarBottomReserve(390) >= 160, 'phone reserve clears tile + quick-add');
   assert(A.avatarBottomReserve(1440) >= 90);
 });
 check('clamp keeps avatar inside viewport', () => {
-  eq(A.clampAvatarPos(-50, -50, 390, 844, 64, 168), { x: 8, y: 8 });
-  const c = A.clampAvatarPos(9999, 9999, 390, 844, 64, 168);
-  assert.strictEqual(c.x, 390 - 64 - 8);
-  assert.strictEqual(c.y, 844 - 64 - 168);
+  const ph = A.avatarSizeFor(390);
+  eq(A.clampAvatarPos(-50, -50, 390, 844, ph, 168), { x: 8, y: 8 });
+  const c = A.clampAvatarPos(9999, 9999, 390, 844, ph, 168);
+  assert.strictEqual(c.x, 390 - 76 - 8);
+  assert.strictEqual(c.y, 844 - 130 - 168);
 });
 check('snap goes to nearest side edge, above tile at bottom', () => {
-  const left = A.snapAvatarPos(40, 400, 390, 844, 64);
-  assert.strictEqual(left.side, 'left'); assert.strictEqual(left.x, 12);
-  const right = A.snapAvatarPos(300, 9999, 390, 844, 64);
-  assert.strictEqual(right.side, 'right'); assert.strictEqual(right.x, 390 - 64 - 12);
-  assert(right.y + 64 <= 844 - 168, 'snapped bottom clears tile/quick-add: ' + right.y);
-  const desk = A.snapAvatarPos(1300, 9999, 1440, 900, 76);
-  assert.strictEqual(desk.x, 1440 - 76 - 12);
-  assert(desk.y + 76 <= 900 - 96);
+  const ph = A.avatarSizeFor(390), dk = A.avatarSizeFor(1440);
+  const left = A.snapAvatarPos(40, 400, 390, 844, ph);
+  assert.strictEqual(left.side, 'left'); assert.strictEqual(left.x, 10);
+  const right = A.snapAvatarPos(300, 9999, 390, 844, ph);
+  assert.strictEqual(right.side, 'right'); assert.strictEqual(right.x, 390 - 76 - 14);
+  assert(right.y + 130 <= 844 - 168, 'snapped bottom clears tile/quick-add: ' + right.y);
+  const desk = A.snapAvatarPos(1300, 9999, 1440, 900, dk);
+  assert.strictEqual(desk.x, 1440 - 93 - 14);
+  assert(desk.y + 160 <= 900 - 96);
 });
 check('default position is right edge above quick-add', () => {
-  const d = A.avatarDefaultPos(390, 844, 64);
-  assert.strictEqual(d.side, 'right'); assert.strictEqual(d.x, 390 - 64 - 12);
-  assert(d.y + 64 <= 844 - 168);
+  const d = A.avatarDefaultPos(390, 844, A.avatarSizeFor(390));
+  assert.strictEqual(d.side, 'right'); assert.strictEqual(d.x, 390 - 76 - 14);
+  assert(d.y + 130 <= 844 - 168);
 });
 check('avatar position persists in localStorage', () => {
   A.saveAvatarPos({ x: 12, y: 300, side: 'left' });
@@ -350,25 +352,28 @@ check('overlay markup + animation CSS present, real photo only', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'styles.css'), 'utf8');
   for (const id of ['floatAvatar', 'floatBubble', 'floatMenu', 'floatBadge', 'floatHideBtn', 'floatResetBtn'])
     assert(html.includes(id), 'missing #' + id);
-  assert(html.includes('assets/avatar.jpg'));
+  assert(html.includes('assets/avatar-full.png'), 'full figure cutout used');
+  assert(!html.includes('float-ring'), 'no circle ring on floating avatar');
   for (const name of ['avatarIdle', 'avatarTapTwirl', 'avatarWiggle', 'avatarHop',
     'avatarLand', 'avatarGlow', 'avatarPerch', 'sleepZ', 'touch-action:none', 'prefers-reduced-motion'])
     assert(css.includes(name), 'missing CSS: ' + name);
-  assert(css.includes('html[data-reduce-motion="1"] .float-ring'));
+  assert(css.includes('html[data-reduce-motion="1"] .float-figure'));
+  assert(css.includes('.float-figure{') && css.includes('border-radius:0'), 'figure alone, no circle');
   assert(!css.includes('SAMPLE') && !html.includes('SAMPLE'));
   assert(!html.includes('class="sparkle') && !css.includes('.sparkle'), 'no sparkle particles');
 });
 
 check('perch target sits on card top edge, clear of tile', () => {
+  const ph = A.avatarSizeFor(390);
   const rect = { left: 16, right: 374, top: 300, bottom: 430, width: 358 };
-  const right = A.perchTarget(rect, 390, 844, 64, 'right');
-  assert.strictEqual(right.x, 374 - 64 - 14);
-  assert(Math.abs(right.y - (300 - 64 * 0.62)) < 0.01, 'sitting overlap: ' + right.y);
+  const right = A.perchTarget(rect, 390, 844, ph, 'right');
+  assert.strictEqual(right.x, 374 - 76 - 10);
+  assert.strictEqual(right.y + 130, 306, 'her base rests on card top edge: ' + right.y);
   assert.strictEqual(right.perched, true);
-  const left = A.perchTarget(rect, 390, 844, 64, 'left');
-  assert.strictEqual(left.x, 30);
-  assert.strictEqual(A.perchTarget({ left: 16, right: 374, top: 40, bottom: 160, width: 358 }, 390, 844, 64, 'right'), null);
-  assert.strictEqual(A.perchTarget({ left: 16, right: 374, top: 760, bottom: 860, width: 358 }, 390, 844, 64, 'right'), null);
+  const left = A.perchTarget(rect, 390, 844, ph, 'left');
+  assert.strictEqual(left.x, 26);
+  assert.strictEqual(A.perchTarget({ left: 16, right: 374, top: 40, bottom: 160, width: 358 }, 390, 844, ph, 'right'), null);
+  assert.strictEqual(A.perchTarget({ left: 16, right: 374, top: 760, bottom: 860, width: 358 }, 390, 844, ph, 'right'), null);
 });
 
 /* ---- Fake-DOM smoke test: boot, login, render, welcome, bell, keys ---- */

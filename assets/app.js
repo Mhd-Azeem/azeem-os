@@ -774,17 +774,18 @@ function toggleBellPanel(force){const panel=$('#bellPanel');if(!panel)return;
 
 /* ---------- Floating avatar overlay (drag her anywhere) ---------- */
 const AVATAR_POS_KEY='azeem_os_avatar_pos_v1';
-function avatarSizeFor(vw){return vw<=760?64:76}
+function avatarSizeFor(vw){return vw<=760?{w:76,h:130}:{w:93,h:160}} /* full figure, tall aspect */
+function avatarDims(size){return typeof size==='number'?{w:size,h:size}:size}
 function avatarBottomReserve(vw){return vw<=760?168:96} /* keep snapped avatar clear of floating tile + quick-add */
 function clampAvatarPos(x,y,vw,vh,size,bottomReserve){
- const m=8,maxX=Math.max(m,vw-size-m),maxY=Math.max(m,vh-size-(bottomReserve||0));
+ const d=avatarDims(size),m=8,maxX=Math.max(m,vw-d.w-m),maxY=Math.max(m,vh-d.h-(bottomReserve||0));
  return {x:Math.min(Math.max(x,m),maxX),y:Math.min(Math.max(y,m),maxY)}}
 function snapAvatarPos(x,y,vw,vh,size){
  const reserve=avatarBottomReserve(vw),c=clampAvatarPos(x,y,vw,vh,size,reserve);
- const side=(c.x+size/2)<vw/2?'left':'right';
- return {x:side==='left'?12:Math.max(12,vw-size-12),y:c.y,side}}
+ const d=avatarDims(size),side=(c.x+d.w/2)<vw/2?'left':'right';
+ return {x:side==='left'?10:Math.max(10,vw-d.w-14),y:c.y,side}}
 function avatarDefaultPos(vw,vh,size){
- return snapAvatarPos(vw,Math.max(12,vh-size-avatarBottomReserve(vw)-8),vw,vh,size)}
+ return snapAvatarPos(vw,Math.max(12,vh-avatarDims(size).h-avatarBottomReserve(vw)-8),vw,vh,size)}
 function loadAvatarPos(){try{const p=JSON.parse(localStorage.getItem(AVATAR_POS_KEY));
  if(p&&isFinite(p.x)&&isFinite(p.y))return{x:+p.x,y:+p.y,side:p.side==='left'?'left':'right'}}catch(e){}return null}
 function saveAvatarPos(pos){try{localStorage.setItem(AVATAR_POS_KEY,JSON.stringify(pos))}catch(e){}return pos}
@@ -801,7 +802,7 @@ function placeFloatAvatar(pos,animate){const el=$('#floatAvatar');if(!el)return;
 function positionFloatBubble(){const el=$('#floatAvatar'),b=$('#floatBubble');
  if(!el||!b||!floatPos||!el.classList)return;
  const {vw,vh}=floatViewport(),size=avatarSizeFor(vw);
- el.classList.toggle('bubble-left',floatPos.x+size/2>vw/2);
+ el.classList.toggle('bubble-left',floatPos.x+avatarDims(size).w/2>vw/2);
  el.classList.toggle('bubble-up',floatPos.y>vh/2)}
 function hideFloatBubble(){const b=$('#floatBubble');if(b&&b.classList)b.classList.add('hidden');
  if(floatBubbleTimer){clearTimeout(floatBubbleTimer);floatBubbleTimer=null}}
@@ -832,8 +833,9 @@ function syncFloatBadge(){const el=$('#floatAvatar'),b=$('#floatBadge');
   'Preity avatar — drag to move her anywhere, tap for greeting, long-press for options'+
   (n?`. ${n} reminder${n>1?'s':''} need attention`:''))}
 function perchTarget(rect,vw,vh,size,side){
- const x=side==='left'?rect.left+14:rect.right-size-14;
- const y=rect.top-size*0.62; /* sit on the card's top edge, mostly above it */
+ const d=avatarDims(size);
+ const x=side==='left'?rect.left+10:rect.right-d.w-10;
+ const y=rect.top-d.h+6; /* her base/feet rest on the card's top edge */
  if(y<8||rect.top>vh-avatarBottomReserve(vw))return null;
  const c=clampAvatarPos(x,y,vw,vh,size,8);
  return {x:c.x,y:c.y,side:side==='left'?'left':'right',perched:true}}
@@ -855,7 +857,7 @@ function doPerch(){const el=$('#floatAvatar');
  let nodes=[];try{nodes=$$('#view .card, #view h3')}catch(e){}
  const cands=[];
  nodes.forEach(n=>{if(!n.getBoundingClientRect)return;const r=n.getBoundingClientRect();
-  if(r.width>180&&r.top>76&&r.top<vh-avatarBottomReserve(vw)&&r.bottom>90)cands.push(r)});
+  if(r.width>180&&r.top>avatarDims(size).h+16&&r.top<vh-avatarBottomReserve(vw)&&r.bottom>90)cands.push(r)});
  if(!cands.length){schedulePerch();return}
  floatPerchIndex=(floatPerchIndex+1)%cands.length;
  const rect=cands[floatPerchIndex];
@@ -1082,4 +1084,4 @@ globalThis.AzeemOS={COLLECTIONS,VIEWS,MOBILE_TABS,SIDE_GROUPS,sideMenuHtml,mobil
  removeItem,restoreItem,searchAll,calendarEvents,monthlyProfitReport,clientReport,contentReport,
  toCSV,reportCSV,remindersOf,parseCommand,typeLabel,stageLabel,
  _setState:s=>{state=s},_getState:()=>state,_setView:v=>{currentView=v},settings:()=>settings,updateSetting,applySettings,loadSettings,DEFAULT_SETTINGS,SETTINGS_KEY,LS_KEY,
- AVATAR_POS_KEY,avatarSizeFor,avatarBottomReserve,clampAvatarPos,snapAvatarPos,avatarDefaultPos,loadAvatarPos,saveAvatarPos,avatarGreeting,greetingBarHtml,perchTarget};
+ AVATAR_POS_KEY,avatarSizeFor,avatarDims,avatarBottomReserve,clampAvatarPos,snapAvatarPos,avatarDefaultPos,loadAvatarPos,saveAvatarPos,avatarGreeting,greetingBarHtml,perchTarget};
