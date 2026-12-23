@@ -23,6 +23,16 @@ function seed(){return {
 let state=null, apiMode=false, token=(typeof localStorage!=='undefined'&&localStorage.getItem('azeem_os_token'))||'', currentView='dashboard', editing={};
 let pendingPrefill=null, searchQuery='', calCursor=null; // {year, month 0-11}
 const LS_KEY='azeem_os_data_v5_zero', PW_KEY='azeem_os_demo_password';
+const SESSION_KEY='azeem_os_session_v1', TOKEN_KEY='azeem_os_token';
+function saveSession(mode){try{if(settings.staySignedIn===false){localStorage.removeItem(SESSION_KEY);return null}
+ const sess={mode:mode||'demo',at:Date.now()};localStorage.setItem(SESSION_KEY,JSON.stringify(sess));return sess}catch(e){return null}}
+function loadSession(){try{const v=JSON.parse(localStorage.getItem(SESSION_KEY));
+ if(v&&(v.mode==='demo'||v.mode==='api'))return v}catch(e){}return null}
+function clearSession(){try{localStorage.removeItem(SESSION_KEY);localStorage.removeItem(TOKEN_KEY)}catch(e){}token=''}
+function autoEnterDecision(sess,stay,api,hasToken){
+ if(!stay||!sess)return 'login';
+ if(sess.mode==='api')return (api&&hasToken)?'api':'login';
+ return 'demo'}
 const WELCOME_KEY='azeem_os_welcome_seen_v3', WELCOME_CHECKS_KEY='azeem_os_welcome_checks_v3';
 
 /* ---------- Settings (persisted, applied live) ---------- */
@@ -33,7 +43,7 @@ const DEFAULT_SETTINGS={profileName:'Azeem',businessName:'AZ TechNova',profileEm
  pricePortfolio:5000,priceLanding:10000,priceAdvertising:15000,invoicePrefix:'AZT-INV-',taxPercent:0,paymentReminderDays:7,
  remindersOn:true,dailySummaryTime:'20:00',followUpReminderDays:1,overdueAlerts:true,
  defaultAccount:'@ai.videosgen',defaultHashtags:'#aivideo #tamil #anime',bestPostingTime:'Tue / Thu / Sat, 6–9 PM',
- autoLockMinutes:0,privacyMode:false,showAvatar:true};
+ autoLockMinutes:0,staySignedIn:true,privacyMode:false,showAvatar:true};
 let settings={...DEFAULT_SETTINGS};
 function loadSettings(){try{const raw=localStorage.getItem(SETTINGS_KEY);if(raw)settings={...DEFAULT_SETTINGS,...JSON.parse(raw)}}catch(e){}return settings}
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch(e){}}
@@ -53,7 +63,7 @@ loadSettings();
 
 function loadLocal(){try{state=JSON.parse(localStorage.getItem(LS_KEY))}catch(e){} if(!state){state=seed();saveLocal()} COLLECTIONS.forEach(c=>state[c]=state[c]||[])}
 function saveLocal(){localStorage.setItem(LS_KEY,JSON.stringify(state))}
-async function api(path,opts={}){const r=await fetch('/api'+path,{...opts,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(opts.headers||{})}});if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.json()}
+async function api(path,opts={}){const r=await fetch('/api'+path,{...opts,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(opts.headers||{})}});if(!r.ok){const e=new Error((await r.text()).slice(0,200));e.status=r.status;throw e}return r.json()}
 async function detectApi(){try{const r=await fetch('/api/health');apiMode=r.ok}catch(e){apiMode=false}
  if(!HAS_DOM)return;
  $('#modeNote').textContent=apiMode?'Connected mode: Cloudflare API detected. Use your production password.':'Demo mode: works on this device with local storage. Temporary demo password is in the README — change it in Settings.';
@@ -116,13 +126,16 @@ const SIDE_GROUPS=[['Main',['dashboard','money','crm','projects','tasks']],
  ['Personal',['life','search','automation']],
  ['App',['help','settings']]];
 const viewById=id=>VIEWS.find(v=>v[0]===id);
+const ICON_PATHS={dashboard:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z',money:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',crm:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',projects:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',invoices:'M6 2h9l5 5v15H6zM14 2v6h6M9 13h6M9 17h6',tasks:'M9 6h11M9 12h11M9 18h11M4 5l1 1 2-2M4 11l1 1 2-2M4 17l1 1 2-2',calendar:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',content:'M5 4l14 8-14 8z',documents:'M6 2h9l5 5v15H6zM14 2v6h6',life:'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',reports:'M4 20V10M10 20V4M16 20v-8M22 20H2',search:'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-4-4',automation:'M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0',help:'M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.8.3-.9 1-.9 1.7M12 17h.01M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z',settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z'};
+function iconSvg(id){const d=ICON_PATHS[id];if(!d)return'';
+ return `<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`}
 function navBtnHtml(id){const v=viewById(id);if(!v)return'';
- return `<button class="nav-btn ${currentView===id?'active':''}" data-view="${id}"${currentView===id?' aria-current="page"':''}><span class="ico">${v[1]}</span>${v[2]}</button>`}
+ return `<button class="nav-btn ${currentView===id?'active':''}" data-view="${id}"${currentView===id?' aria-current="page"':''}><span class="ico">${id==='money'?'<span class="ico-rs">Rs</span>':iconSvg(id)}</span>${v[2]}</button>`}
 function sideMenuHtml(){return SIDE_GROUPS.map(([label,ids])=>
  `<div class="side-group"><div class="side-group-label">${label}</div>${ids.map(navBtnHtml).join('')}</div>`).join('')}
 function mobileTabsHtml(){
  return MOBILE_TABS.map(([id,ico,label])=>{const active=currentView===id;
-  return `<button class="tab-btn ${active?'active':''}" data-tab="${id}" aria-label="${label}"${active?' aria-current="page"':''}><span class="tab-ico">${ico}</span><span class="tab-label">${label}</span></button>`}).join('')}
+  return `<button class="tab-btn ${active?'active':''}" data-tab="${id}" aria-label="${label}"${active?' aria-current="page"':''}><span class="tab-ico">${id==='money'?'<span class="ico-rs">Rs</span>':iconSvg(id)}</span><span class="tab-label">${label}</span></button>`}).join('')}
 let sideMenuOpen=false;
 function toggleSideMenu(force){sideMenuOpen=force!=null?!!force:!sideMenuOpen;
  const menu=$('#sideMenu'),back=$('#sideBackdrop'),btn=$('#menuBtn');
@@ -328,11 +341,8 @@ function bindCrud(){$$('.crud-form').forEach(form=>form.onsubmit=async e=>{e.pre
 function rowActions(c,id,extra=''){return `<div class="row-actions">${extra}<button class="btn sm" data-edit="${c}" data-id="${id}">Edit</button><button class="btn sm danger" data-del="${c}" data-id="${id}">Delete</button></div>`}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied — ready to paste.')}catch(e){prompt('Copy this:',t)}}
 
-const DAILY_LINES=['Build. Grow. Succeed.','Small steps every day, big results.','Your work, your future — keep building.','Focus today, shine tomorrow.','Quality work brings clients to you.','Dream big, start simple, stay consistent.','Every website you build is proof of your skill.'];
 function avatarGreeting(){const now=new Date();const h=now.getHours();const g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
- const dateLine=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
- const dayOfYear=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
- const line=`${dateLine} · ${settings.businessName||'AZ TechNova'} — ${DAILY_LINES[dayOfYear%DAILY_LINES.length]}`;
+ const line=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
  return {title:`${g}, ${settings.profileName||'Azeem'}`,line}}
 function avatarHtml(cls){if(settings.showAvatar===false)return'';
  return `<button type="button" class="avatar-btn ${cls||''}" data-avatar-btn aria-label="Assistant avatar — tap for greeting"><span class="avatar-ring"><img src="assets/avatar.jpg" alt="Preity with her green parrot" width="512" height="512"></span></button>`}
@@ -669,10 +679,12 @@ function viewSettings(){const st=settings;
   settingField('Default hashtags',textSetting('defaultHashtags','#aivideo #tamil'))+
   settingField('Best posting time',textSetting('bestPostingTime','Tue / Thu / Sat, 6–9 PM')))}
  ${card('security','Security','Password, auto-lock, privacy',apiMode?'Production password is set in Cloudflare. Temporary password still works on this device until you set your own.':'Change your password on this device. Temporary password is azeem123 until you change it.',
+  checkSetting('staySignedIn','Stay signed in on this device')+
+  settingField('Auto-lock',selSetting('autoLockMinutes',[[0,'Never'],[15,'After 15 minutes'],[60,'After 1 hour']]))+
+  `<div class="setting-field"><span>Lock now</span><button type="button" class="btn" data-lock>Lock now</button><small class="muted">Asks for your password next time you open the app.</small></div>`+
+  checkSetting('privacyMode','Privacy mode — hide money amounts')+
   `<form id="pwForm"><label>New password<input id="newPw" type="password" required minlength="6" placeholder="At least 6 characters"></label>
-  <div class="actions"><button class="btn primary">Change password</button></div></form>
-  <div class="settings-grid">${settingField('Auto-lock after (minutes, 0 = never)',numSetting('autoLockMinutes'))}
-  ${checkSetting('privacyMode','Privacy mode — hide money amounts')}</div>`,'password lock privacy hide money')}
+  <div class="actions"><button class="btn primary">Change password</button></div></form>`,'password lock stay signed in auto-lock privacy hide money')}
  ${card('data','Data','Backup, export, reset','Backup regularly. Export saves everything as one file.',
   `<p class="muted">Storage used: ${esc(storageUsage())}</p>
   <div class="actions"><button class="btn primary" id="exportBtn">Export JSON backup</button>
@@ -692,7 +704,8 @@ function viewSettings(){const st=settings;
 const RENDER={dashboard:viewDashboard,money:viewMoney,crm:viewCrm,projects:viewProjects,invoices:viewInvoices,tasks:viewTasks,calendar:viewCalendar,content:viewContent,documents:viewDocuments,life:viewLife,reports:viewReports,search:viewSearch,automation:viewAutomation,help:viewHelp,settings:viewSettings};
 function render(){if(typeof document!=='undefined'&&document.body)document.body.dataset.view=currentView;renderNav();const v=VIEWS.find(x=>x[0]===currentView);
  $('#pageTitle').textContent=v[2];$('#pageSub').textContent=v[3];
- $('#view').innerHTML=RENDER[currentView]();pendingPrefill=null;
+ const _v=$('#view');_v.innerHTML=RENDER[currentView]();pendingPrefill=null;
+ _v.classList.remove('view-enter');void _v.offsetWidth;_v.classList.add('view-enter');
  bindCrud();bindViewEvents();updateBell();syncFloatAvatar()}
 function bindGoto(scope){(scope||document).querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{
  closePanels();gotoView(b.dataset.goto,b.dataset.focus||null)})}
@@ -734,7 +747,10 @@ function bindViewEvents(){
    if(apiMode)await api('/state',{method:'PUT',body:JSON.stringify({state})});toast('Backup imported.');render()}catch(e){alert('Import failed: '+e.message)}};
  $$('[data-setting]').forEach(el=>{const apply=()=>{const k=el.dataset.setting;let v=el.value;
    if(el.dataset.settingType==='checkbox')v=el.checked;else if(el.dataset.settingType==='number')v=Number(el.value)||0;
-   updateSetting(k,v);toast('Setting saved.');if(['theme','accent','fontSize','density','privacyMode','currency','language','showAvatar'].includes(k))render()};
+   if(k==='autoLockMinutes')v=Number(v)||0;
+   updateSetting(k,v);
+   if(k==='staySignedIn'){if(v)saveSession(apiMode&&token?'api':'demo');else clearSession()}
+   toast('Setting saved.');if(['theme','accent','fontSize','density','privacyMode','currency','language','showAvatar'].includes(k))render()};
   el.onchange=apply;if(el.tagName==='INPUT'&&el.type==='text')el.onblur=apply});
  const csvAll=$('#exportCsvAllBtn');if(csvAll)csvAll.onclick=()=>{['monthly','clients','content'].forEach(k=>downloadCSV(k))};
  const rs=$('#resetBtn');if(rs)rs.onclick=async()=>{if(!confirm('Start clean from zero? This replaces current data on this device.'))return;state=seed();saveLocal();
@@ -801,12 +817,19 @@ function positionFloatBubble(){const el=$('#floatAvatar'),b=$('#floatBubble');
  el.classList.toggle('bubble-up',floatPos.y>vh/2)}
 function hideFloatBubble(){const b=$('#floatBubble');if(b&&b.classList)b.classList.add('hidden');
  if(floatBubbleTimer){clearTimeout(floatBubbleTimer);floatBubbleTimer=null}}
-function showFloatBubble(){const b=$('#floatBubble');if(!b)return;
+function showFloatBubble(custom){if(!HAS_DOM)return;const b=$('#floatBubble');if(!b)return;
  const g=avatarGreeting();
- b.innerHTML=`<strong>${esc(g.title)}</strong><span>${esc(g.line)}</span>`;
+ b.innerHTML=custom?`<strong>${esc(custom)}</strong>`:`<strong>${esc(g.title)}</strong><span>${esc(g.line)}</span>`;
  if(b.classList)b.classList.remove('hidden');positionFloatBubble();
  if(floatBubbleTimer)clearTimeout(floatBubbleTimer);
  floatBubbleTimer=later(hideFloatBubble,5200)}
+function toggleThemeFromAvatar(){const next=effectiveTheme()==='dark'?'light':'dark';
+ updateSetting('theme',next);if(HAS_DOM&&state)render();
+ const label=next==='light'?'Light theme':'Dark theme';
+ showFloatBubble(label);toast(label);return next}
+let _tapTimes=[];
+function registerAvatarTap(now){_tapTimes=_tapTimes.filter(t=>now-t<950);_tapTimes.push(now);
+ if(_tapTimes.length>=3){_tapTimes=[];return 'triple'}return 'tap'}
 function twirlFloatAvatar(){const el=$('#floatAvatar');if(!el||!el.classList)return;
  el.classList.remove('twirling');void(el.offsetWidth||0);el.classList.add('twirling');
  later(()=>{if(el.classList)el.classList.remove('twirling')},1650)}
@@ -921,9 +944,11 @@ function initFloatAvatar(){const el=$('#floatAvatar');if(!el||!el.addEventListen
     later(()=>{if(el.classList)el.classList.add('landed')},330);
     later(()=>{if(el.classList)el.classList.remove('landed','snapping')},900)}}
   else if(moved<6&&Date.now()-startT<600){
-   const b=$('#floatBubble');
-   if(b&&b.classList&&!b.classList.contains('hidden'))hideFloatBubble();
-   else{wakeFloatAvatar();twirlFloatAvatar();showFloatBubble()}
+   wakeFloatAvatar();
+   if(registerAvatarTap(Date.now())==='triple'){twirlFloatAvatar();toggleThemeFromAvatar()}
+   else{const b=$('#floatBubble');
+    if(b&&b.classList&&!b.classList.contains('hidden')&&_tapTimes.length===1)hideFloatBubble();
+    else{twirlFloatAvatar();showFloatBubble()}}
   schedulePerch()}};
  el.addEventListener('pointerup',finish);
  el.addEventListener('pointercancel',finish);
@@ -1041,36 +1066,75 @@ function onKeydown(e){const app=$('#app');if(!app||app.classList.contains('hidde
 
 /* ---------- Login / boot ---------- */
 async function enterApp(){loadLocal();
- if(apiMode){try{await loadApiState()}catch(e){apiMode=false;$('#modeBadge').textContent='DEMO';toast('Cloud load failed, using demo data: '+e.message)}}
- $('#login').classList.add('hidden');$('#app').classList.remove('hidden');render();showWelcome(false)}
-function init(){applySettings();
+ if(apiMode){try{await loadApiState()}catch(e){
+  if(e.status===401||e.status===403){clearSession();apiMode=false;
+   const le=$('#loginError');if(le)le.textContent='Session expired. Enter your password again.';
+   return false}
+  apiMode=false;$('#modeBadge').textContent='DEMO';toast('Cloud load failed, using demo data: '+e.message)}}
+ $('#login').classList.add('hidden');$('#app').classList.remove('hidden');render();showWelcome(false);return true}
+function lockNow(){clearSession();location.reload()}
+let _exitArmedAt=0;
+function handleBack(){
+ const modal=$('#welcomeModal');
+ if(modal&&!modal.classList.contains('hidden')){hideWelcome(false);return 'handled'}
+ const fm=$('#floatMenu'),fb=$('#floatBubble');
+ if(fm&&!fm.classList.contains('hidden')){fm.classList.add('hidden');return 'handled'}
+ if(fb&&!fb.classList.contains('hidden')){fb.classList.add('hidden');return 'handled'}
+ if(sideMenuOpen){toggleSideMenu(false);return 'handled'}
+ const bp=$('#bellPanel'),qm=$('#quickMenu');
+ if((bp&&!bp.classList.contains('hidden'))||(qm&&!qm.classList.contains('hidden'))){closePanels();return 'handled'}
+ if(currentView!=='dashboard'){gotoView('dashboard');return 'handled'}
+ if(Date.now()-_exitArmedAt<2200)return 'exit';
+ _exitArmedAt=Date.now();toast('Press back again to exit Azeem OS.');return 'handled'}
+function initNativeFeel(){
+ document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest&&e.target.closest('button,.btn,.nav-btn,.tab-btn,.dash-card');
+  if(!b||settings.reduceAnimations)return;
+  try{if(navigator.vibrate)navigator.vibrate(8)}catch(_){}
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*1.6;
+  const rip=document.createElement('span');rip.className='ripple';
+  rip.style.width=rip.style.height=d+'px';
+  rip.style.left=(e.clientX-r.left-d/2)+'px';rip.style.top=(e.clientY-r.top-d/2)+'px';
+  b.appendChild(rip);setTimeout(()=>rip.remove(),560)},{passive:true});
+ window.__azeemBack=handleBack;
+ try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+  if(App&&App.addListener)App.addListener('backButton',()=>{
+   if(handleBack()==='exit'&&App.exitApp)App.exitApp()})}catch(e){}
+ const splash=$('#splash');
+ if(splash)setTimeout(()=>{splash.classList.add('splash-hide');
+  setTimeout(()=>{if(splash.remove)splash.remove();else splash.classList.add('hidden')},650)},700)}
+async function init(){applySettings();initNativeFeel();
  let lastActive=Date.now();['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>lastActive=Date.now(),{passive:true}));
- if(typeof setInterval!=='undefined')setInterval(()=>{if(settings.autoLockMinutes>0&&Date.now()-lastActive>settings.autoLockMinutes*60000&&!$('#app').classList.contains('hidden'))location.reload()},30000);
+ if(typeof setInterval!=='undefined')setInterval(()=>{if(settings.autoLockMinutes>0&&Date.now()-lastActive>settings.autoLockMinutes*60000&&!$('#app').classList.contains('hidden'))lockNow()},30000);
  $('#commandBtn').onclick=runCommand;
  $('#commandInput').addEventListener('keydown',e=>{if(e.key==='Enter')runCommand()});
  const bell=$('#bellBtn');if(bell)bell.onclick=e=>{e.stopPropagation();toggleQuickMenu(false);toggleBellPanel()};
  const fab=$('#quickBtn');if(fab)fab.onclick=e=>{e.stopPropagation();toggleBellPanel(false);toggleQuickMenu()};
  $$('#quickMenu [data-quick]').forEach(b=>b.onclick=()=>quickAdd(b.dataset.quick));
  document.addEventListener('click',e=>{
+  if(e.target.closest&&e.target.closest('[data-lock]')){lockNow();return}
   const panel=$('#bellPanel'),menu=$('#quickMenu');
   if(panel&&!panel.classList.contains('hidden')&&!panel.contains(e.target))toggleBellPanel(false);
   if(menu&&!menu.classList.contains('hidden')&&!menu.contains(e.target))toggleQuickMenu(false)});
  document.addEventListener('keydown',onKeydown);
  $('#loginForm').onsubmit=async e=>{e.preventDefault();const pw=$('#password').value;$('#loginError').textContent='';
-  if(apiMode){try{const out=await api('/login',{method:'POST',body:JSON.stringify({password:pw})});token=out.token;localStorage.setItem('azeem_os_token',token);await enterApp();return}
+  if(apiMode){try{const out=await api('/login',{method:'POST',body:JSON.stringify({password:pw})});token=out.token;
+    if(settings.staySignedIn!==false)localStorage.setItem(TOKEN_KEY,token);else localStorage.removeItem(TOKEN_KEY);
+    saveSession('api');await enterApp();return}
    catch(err){const expected=localStorage.getItem(PW_KEY)||'azeem123';
-    if(pw===expected){apiMode=false;$('#modeNote').textContent='Demo mode: production password not set yet, so you are in with the temporary password on this device.';await enterApp();return}
+    if(pw===expected){apiMode=false;$('#modeNote').textContent='Demo mode: production password not set yet, so you are in with the temporary password on this device.';saveSession('demo');await enterApp();return}
     $('#loginError').textContent='Wrong password. Temporary password is azeem123 (8 characters) until you set your own.';return}}
   const expected=localStorage.getItem(PW_KEY)||'azeem123';
-  if(pw===expected)await enterApp();else $('#loginError').textContent='Wrong demo password. Temporary demo password is in the README / final report.'};
- const lock=()=>{token='';localStorage.removeItem('azeem_os_token');location.reload()};
- $('#logoutBtn').onclick=lock;$$('[data-lock]').forEach(b=>b.onclick=lock);
+  if(pw===expected){saveSession('demo');await enterApp()}else $('#loginError').textContent='Wrong demo password. Temporary demo password is in the README / final report.'};
  const mb=$('#menuBtn');if(mb)mb.onclick=e=>{e.stopPropagation();toggleQuickMenu(false);toggleBellPanel(false);toggleSideMenu()};
  const sb2=$('#sideBackdrop');if(sb2)sb2.onclick=()=>toggleSideMenu(false);
  const sc=$('#sideCloseBtn');if(sc)sc.onclick=()=>toggleSideMenu(false);
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._installPrompt=e});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
- detectApi();}
+ await detectApi();
+ const decision=autoEnterDecision(loadSession(),settings.staySignedIn!==false,apiMode,!!token);
+ if(decision==='api'){await enterApp()}
+ else if(decision==='demo'){apiMode=false;await enterApp()}}
 if(HAS_DOM&&$('#loginForm'))init();
 
 /* Exposed for the headless Node test harness (tests/v2.test.js).
@@ -1079,4 +1143,4 @@ globalThis.AzeemOS={COLLECTIONS,VIEWS,MOBILE_TABS,SIDE_GROUPS,sideMenuHtml,mobil
  removeItem,restoreItem,searchAll,calendarEvents,monthlyProfitReport,clientReport,contentReport,
  toCSV,reportCSV,remindersOf,parseCommand,typeLabel,stageLabel,
  _setState:s=>{state=s},_getState:()=>state,_setView:v=>{currentView=v},settings:()=>settings,updateSetting,applySettings,loadSettings,DEFAULT_SETTINGS,SETTINGS_KEY,LS_KEY,
- AVATAR_POS_KEY,avatarSizeFor,avatarDims,avatarBottomReserve,clampAvatarPos,snapAvatarPos,avatarDefaultPos,loadAvatarPos,saveAvatarPos,avatarGreeting,greetingBarHtml,perchTarget,getSettingsOpen,setSettingsOpen,SETTINGS_OPEN_KEY};
+ AVATAR_POS_KEY,avatarSizeFor,avatarDims,avatarBottomReserve,clampAvatarPos,snapAvatarPos,avatarDefaultPos,loadAvatarPos,saveAvatarPos,avatarGreeting,greetingBarHtml,perchTarget,getSettingsOpen,setSettingsOpen,SETTINGS_OPEN_KEY,SESSION_KEY,saveSession,loadSession,clearSession,autoEnterDecision,handleBack,iconSvg,toggleThemeFromAvatar,registerAvatarTap};

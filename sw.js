@@ -1,4 +1,4 @@
-const CACHE='azeem-os-v11-azeem-photo';
+const CACHE='azeem-os-v13-native-professional';
 const ASSETS=['./','index.html','assets/styles.css','assets/app.js','assets/icon.svg','assets/avatar.jpg','assets/avatar-full.png','assets/avatar-head.png','assets/avatar-torso.png','assets/avatar-skirt.png','assets/avatar-dupatta.png','assets/avatar-parrot.png','assets/azeem.png','manifest.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys()

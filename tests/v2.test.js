@@ -348,6 +348,12 @@ check('greeting bar is text-only; floating avatar is the main one', () => {
   assert(html.includes('greeting-text'));
   assert(!html.includes('avatar.jpg'), 'no duplicate avatar in greeting bar');
   assert(!A.RENDER.dashboard().includes('data-avatar-btn'));
+  assert(html.includes('assets/azeem.png'), 'hero photo present');
+  for (const gone of ['Build. Grow. Succeed.','AZ TechNova —','Small steps every day'])
+    assert(!html.includes(gone), 'hero is date-only, no tagline: ' + gone);
+  assert(/\w{3}, \d{1,2} \w{3} \d{4}/.test(html), 'hero shows date');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'styles.css'), 'utf8');
+  assert(css.includes('.hero-photo{width:130px;height:165px'), 'hero photo bigger 130x165');
 });
 check('settings keeps avatar toggle + reset position', () => {
   const html = A.RENDER.settings();
@@ -426,6 +432,52 @@ check('perch target sits on card top edge, clear of tile', () => {
   assert.strictEqual(A.perchTarget({ left: 16, right: 374, top: 760, bottom: 860, width: 358 }, 390, 844, ph, 'right'), null);
 });
 
+check('stay signed in: session persists, auto-enter decision, lock clears', () => {
+  assert.strictEqual(A.DEFAULT_SETTINGS.staySignedIn, true);
+  assert.strictEqual(A.DEFAULT_SETTINGS.autoLockMinutes, 0, 'auto-lock never by default');
+  A.updateSetting('staySignedIn', true);
+  A.saveSession('demo');
+  eq(A.loadSession(), { mode: 'demo', at: A.loadSession().at });
+  assert.strictEqual(A.autoEnterDecision(A.loadSession(), true, false, false), 'demo');
+  assert.strictEqual(A.autoEnterDecision({mode:'api'}, true, true, true), 'api');
+  assert.strictEqual(A.autoEnterDecision({mode:'api'}, true, true, false), 'login', 'expired/no token -> login');
+  assert.strictEqual(A.autoEnterDecision({mode:'demo'}, false, false, false), 'login', 'toggle off -> login');
+  assert.strictEqual(A.autoEnterDecision(null, true, false, false), 'login');
+  A.clearSession();
+  assert.strictEqual(A.loadSession(), null);
+  assert(!store[A.SESSION_KEY] && !store['azeem_os_token'], 'logout/lock clears session+token');
+});
+check('security settings: stay signed in, auto-lock choices, lock now', () => {
+  const html = A.RENDER.settings();
+  for (const w of ['Stay signed in on this device','Auto-lock','Never','After 15 minutes','After 1 hour','Lock now','data-lock'])
+    assert(html.includes(w), 'security missing: ' + w);
+});
+check('triple-tap avatar toggles theme and persists', () => {
+  const t = Date.now();
+  assert.strictEqual(A.registerAvatarTap(t), 'tap');
+  assert.strictEqual(A.registerAvatarTap(t + 200), 'tap');
+  assert.strictEqual(A.registerAvatarTap(t + 400), 'triple');
+  assert.strictEqual(A.registerAvatarTap(t + 5000), 'tap', 'slow taps do not trigger');
+  A.updateSetting('theme', 'dark');
+  assert.strictEqual(A.toggleThemeFromAvatar(), 'light');
+  assert.strictEqual(JSON.parse(store[A.SETTINGS_KEY]).theme, 'light', 'theme persisted');
+  assert.strictEqual(A.toggleThemeFromAvatar(), 'dark');
+  A.updateSetting('theme', 'dark');
+});
+check('native professional polish: no web tells, splash, sheets, switches, svg icons', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'styles.css'), 'utf8');
+  for (const w of ['-webkit-tap-highlight-color:transparent','overscroll-behavior:none',
+    'user-select:none','::-webkit-scrollbar{width:0','.ripple','viewIn','sheetUp',
+    '#splash','input[type="checkbox"]:checked','.ico-svg','env(safe-area-inset-top)'])
+    assert(css.includes(w), 'native css missing: ' + w);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert(html.includes('id="splash"') && html.includes('user-scalable=no'));
+  assert(!html.includes('🔔'), 'no emoji bell icon');
+  assert(A.iconSvg('dashboard').includes('<svg') && A.iconSvg('settings').includes('<svg'));
+  const app = fs.readFileSync(path.join(__dirname, '..', 'assets', 'app.js'), 'utf8');
+  assert(app.includes('__azeemBack') && app.includes('backButton'), 'android back handling');
+});
+
 /* ---- Fake-DOM smoke test: boot, login, render, welcome, bell, keys ---- */
 (async () => {
   console.log('DOM smoke (fake DOM):');
@@ -457,6 +509,10 @@ check('perch target sits on card top edge, clear of tile', () => {
     assert(!$el('#app').classList.contains('hidden'));
     assert($el('#view').innerHTML.includes('Money left'));
     assert.strictEqual($el('#pageTitle').textContent, 'Dashboard');
+  });
+  check('login remembered on device (reopen needs no password)', () => {
+    const sess = JSON.parse(store2['azeem_os_session_v1']);
+    assert.strictEqual(sess.mode, 'demo');
   });
   check('first-run welcome checklist shows', () => {
     assert(!$el('#welcomeModal').classList.contains('hidden'));
