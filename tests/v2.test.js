@@ -47,7 +47,7 @@ check('dashboard is simple: greeting, 4 big cards, due now, quick actions', () =
   A._setState(A.seed());
   const html = A.RENDER.dashboard();
   for (const word of ['Money left','Who owes me','Tasks due','Active projects','Due now',
-    'Advance pending','+ Add money','+ Add task','+ Add project'])
+    'No balances yet','+ Add money','+ Add task','+ Add project'])
     assert(html.includes(word), 'dashboard missing: ' + word);
   assert.strictEqual((html.match(/class="card dash-card"/g) || []).length, 4, 'exactly 4 big cards');
   for (const gone of ['Reel views','Shares tracked','Money In vs Money Out','>Goals<','commandInput'])
@@ -65,8 +65,13 @@ check('money view keeps income/expense values with plain labels', () => {
   assert(html.includes('value="expense"') && html.includes('Money Out'));
 });
 check('advance pending wording preserved (not received)', () => {
+  const st = emptyState();
+  st.projects = [{ name: 'P', client: 'C', stage: 'advance', price: 30000, advance: 10000, advanceStatus: 'pending', progress: 0, notes: '' }];
+  st.invoices = [{ number: 'INV-1', client: 'C', item: 'CRM', qty: 1, rate: 30000, advance: 10000, status: 'advance pending', date: '2026-12-15' }];
+  A._setState(st);
   assert(A.RENDER.projects().includes('not received'));
   assert(A.RENDER.invoices().includes('not received'));
+  A._setState(A.seed());
 });
 
 console.log('Views render (empty data -> friendly empty states):');
@@ -135,14 +140,18 @@ check('invalid amount + unknown command', () => {
 
 console.log('Search:');
 check('grouped results across collections', () => {
-  A._setState(A.seed());
+  const st = emptyState();
+  st.projects = [{ name: 'CRM job', client: 'Test', stage: 'building', notes: '' }];
+  st.invoices = [{ number: 'INV-1', client: 'Test', item: 'CRM system', status: 'advance pending' }];
+  st.clients = [{ name: 'Halid', status: 'lead', contact: '', notes: '' }];
+  A._setState(st);
   const groups = A.searchAll(A._getState(), 'crm');
   const cols = groups.map(g => g.collection);
   assert(cols.includes('projects') && cols.includes('invoices'), cols.join(','));
   assert(groups.every(g => g.items.length && g.items[0].view));
 });
 check('search Halid, empty query, no match', () => {
-  assert(A.searchAll(A._getState(), 'halid').length >= 2);
+  assert(A.searchAll(A._getState(), 'halid').length >= 1);
   eq(A.searchAll(A._getState(), '  '), []);
   eq(A.searchAll(A._getState(), 'zzzznope'), []);
 });
@@ -236,23 +245,13 @@ check('remove + restore at original index, no duplicates', () => {
 });
 
 console.log('Seed / v1 preservation:');
-check('seed is main original data: real records, empty transactions, no SAMPLE', () => {
+check('seed is clean zero: no clients/projects/data, only settings prices', () => {
   const s = A.seed();
-  for (const c of A.COLLECTIONS) assert(Array.isArray(s[c]), c);
-  assert.strictEqual(s.transactions.length, 0, 'no fake income/expense');
+  for (const c of A.COLLECTIONS) { assert(Array.isArray(s[c]), c); assert.strictEqual(s[c].length, 0, c + ' must start empty'); }
   assert(!JSON.stringify(s).includes('SAMPLE'));
-  assert(!JSON.stringify(s).includes('"sample"'));
-  assert(s.clients.some(c => c.name === 'Halid'));
-  assert(s.clients.some(c => c.name === 'Nithin Foreign Employment'));
-  assert(s.projects[0].advanceStatus === 'pending' && s.projects[0].advance === 10000 && s.projects[0].price === 30000);
-  assert(s.invoices[0].number === 'AZT-INV-2026-001' && s.invoices[0].client === 'Halid');
-  assert(s.content.some(c => c.title === 'Jinwoo vs Gojo' && c.views === 140));
-  assert(s.content.some(c => c.title === 'Sheru Bhai before every exam' && c.shares === 42));
-  assert(s.documents.some(d => d.name === 'whatsapp-crm-invoice-no-signature.png'));
   const t = A.totalsOf(s);
-  assert.strictEqual(t.inc, 0); assert.strictEqual(t.advPending, 10000); assert.strictEqual(t.pending, 20000);
-  assert(!/0\d{9}/.test(JSON.stringify(s)), 'no phone numbers in seed');
-  assert.strictEqual(A.LS_KEY, 'azeem_os_data_v3_original');
+  assert.strictEqual(t.inc, 0); assert.strictEqual(t.advPending, 0); assert.strictEqual(t.pending, 0); assert.strictEqual(t.profit, 0);
+  assert.strictEqual(A.LS_KEY, 'azeem_os_data_v5_zero');
 });
 check('settings: defaults, persistence, theme, privacy mode, prices, currency', () => {
   assert.strictEqual(A.DEFAULT_SETTINGS.theme, 'dark');
@@ -271,7 +270,7 @@ check('settings: defaults, persistence, theme, privacy mode, prices, currency', 
   A.updateSetting('currency', 'LKR');
   A.updateSetting('theme', 'dark');
   const html = A.RENDER.settings();
-  for (const word of ['Profile','Appearance','Light','Language &amp; region','Money &amp; business','Notifications &amp; reminders','Content','Security','Privacy mode','Data','Reset to original data','Clear all data','About','AZ TechNova'])
+  for (const word of ['Profile','Appearance','Light','Language &amp; region','Money &amp; business','Notifications &amp; reminders','Content','Security','Privacy mode','Data','Reset to zero (clean start)','Clear all data','About','AZ TechNova'])
     assert(html.includes(word), 'settings missing: ' + word);
   assert(!html.includes('SAMPLE'));
 });
@@ -463,8 +462,8 @@ check('perch target sits on card top edge, clear of tile', () => {
     assert(!$el('#welcomeModal').classList.contains('hidden'));
     assert($el('#welcomeModal').innerHTML.includes('Quick start checklist'));
   });
-  check('bell badge counts seed reminders', () => {
-    assert(Number($el('#bellBadge').textContent) >= 1, $el('#bellBadge').textContent);
+  check('bell badge is zero on clean start', () => {
+    assert.strictEqual(Number($el('#bellBadge').textContent), 0, $el('#bellBadge').textContent);
   });
   const key = (k, extra = {}) => keyHandlers.forEach(fn =>
     fn({ key: k, target: { tagName: 'BODY' }, preventDefault(){}, ...extra }));
@@ -481,9 +480,9 @@ check('perch target sits on card top edge, clear of tile', () => {
     key('n'); assert(!$el('#quickMenu').classList.contains('hidden'));
     key('n'); assert($el('#quickMenu').classList.contains('hidden'));
   });
-  check('data persisted to localStorage v3 original key', () => {
-    const saved = JSON.parse(store2['azeem_os_data_v3_original']);
-    assert(saved && saved.clients.some(c => c.name === 'Halid'));
+  check('data persisted to localStorage v5 zero key', () => {
+    const saved = JSON.parse(store2['azeem_os_data_v5_zero']);
+    assert(saved && saved.clients.length === 0 && saved.projects.length === 0);
     assert.strictEqual(saved.transactions.length, 0);
   });
   console.log(`\n${passed} checks passed${process.exitCode ? ' (with FAILURES above)' : ''}.`);

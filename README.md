@@ -8,15 +8,16 @@ Brand: black, neon lime green, white, silver. Mobile bottom tabs (scrollable) + 
 Installable PWA with offline shell. Plain-English labels everywhere (Money In, Money Out,
 Who owes me) with short help text under each section and friendly empty states.
 
-This is Azeem's **main original** data version: real clients, projects, invoice,
-tasks, goals and reels (no example records). It uses a fresh localStorage key
-(`azeem_os_data_v3_original`) so phones load the original data instead of the
-old example data. Temporary password `azeem123`; same Cloudflare env vars.
+Clean zero start: no seeded clients, projects, invoices, tasks, goals, money,
+reels or documents — Azeem adds his own records when they are real. Only his
+business settings (AZ TechNova, package prices Rs. 5,000 / 10,000 / 15,000)
+are prefilled. Fresh localStorage key (`azeem_os_data_v5_zero`) so phones load
+the clean start. Temporary password `azeem123`; same Cloudflare env vars.
 
 ## Open it right now (demo mode)
 
 Demo mode works without Cloudflare. Data is saved in your browser (localStorage)
-with Azeem's main original data loaded.
+starting clean from zero.
 
 ```bash
 cd azeem-os
@@ -55,9 +56,9 @@ This is only a demo password for your own device — never use it as the product
     - `add expense 2500 food` · `add income 10000 website`
     - `add money in 5000 portfolio` · `add money out 1500 internet`
     - `task call client tomorrow` · `remind me check reels tomorrow`
-    - `add client Name` · `add project Name` · `search Halid`
+    - `add client Name` · `add project Name` · `search client`
     - `weekly summary` · `who owes`
-20. **Settings** — profile, dark/light/auto theme, accent colour, font size, density, language (English/Tamil/Sinhala key headings), currency, package prices, invoice prefix, reminders, content defaults, privacy mode (hide money), auto-lock, password, export/import, CSV export, reset to original data, clear all data, storage usage, about
+20. **Settings** — profile, dark/light/auto theme, accent colour, font size, density, language (English/Tamil/Sinhala key headings), currency, package prices, invoice prefix, reminders, content defaults, privacy mode (hide money), auto-lock, password, export/import, CSV export, reset to real data, clear all data, storage usage, about
 21. **PWA** — manifest + service worker (cache `azeem-os-v2`), offline shell, installable
 
 ### Keyboard shortcuts (computer)
@@ -143,9 +144,8 @@ wrangler pages deploy .
 
 ## Data & safety notes
 
-- This is the main original data. WhatsApp CRM for Halid: Rs. 30,000 total,
-  **Rs. 10,000 advance pending — not received**, Rs. 20,000 balance.
-- No phone numbers are stored for Nithin. No location is posted anywhere.
+- Clean zero start: clients and projects are zero until Azeem adds them himself.
+- No phone numbers or location are stored or posted anywhere.
 - Layout fits phone widths with no sideways page scrolling; light theme is in Settings → Appearance.
 - Export a JSON backup regularly (Settings). Demo data lives only in that browser.
 - Keep the GitHub repo private. Never commit `.dev.vars`, `.env`, or real passwords.

@@ -16,61 +16,13 @@ const addDays=(d,n)=>{const x=new Date(d||today());x.setDate(x.getDate()+n);retu
 
 const COLLECTIONS=['transactions','clients','projects','invoices','tasks','goals','content','documents','habits','journal','learning','licence'];
 function seed(){return {
- transactions:[],
- clients:[
-  {id:uid(),name:'Halid',contact:'WhatsApp',status:'advance pending',followUp:'',notes:'WhatsApp CRM client. Invoice AZT-INV-2026-001 given, he replied ok. Rs. 30,000 total, Rs. 10,000 advance PENDING — not received, Rs. 20,000 balance after delivery. WhatsApp API, hosting, server and domain are client side. Do not start until advance is confirmed.',value:30000},
-  {id:uid(),name:'Nithin Foreign Employment',contact:'Website client',status:'support',followUp:'',notes:'Trilingual website (English / Tamil / Sinhala) live at nithinforeignemployment.site. Headline: Overseas Hospitality & Facility Vacancies. Quick Eligibility Check shows WhatsApp buttons only for Female + age 21-39. No phone numbers stored here.',value:0},
-  {id:uid(),name:'AZ TechNova',contact:'My business',status:'active',followUp:'',notes:'My packages: Portfolio Rs. 5,000, Landing Page Rs. 10,000, Advertising Rs. 15,000. One-time, 5 revision rounds each. Also CRM and LMS systems.',value:0}],
- projects:[
-  {id:uid(),name:'WhatsApp CRM for Halid',client:'Halid',stage:'advance',deadline:'',progress:10,price:30000,advance:10000,advanceStatus:'pending',notes:'Rs. 30,000 total. Rs. 10,000 advance PENDING — not received. Rs. 20,000 balance after delivery. Invoice AZT-INV-2026-001 given, he replied ok. Do not start until advance is confirmed.'},
-  {id:uid(),name:'Nithin Foreign Employment website',client:'Nithin Foreign Employment',stage:'support',deadline:'',progress:100,price:0,advance:0,advanceStatus:'n/a',notes:'Live trilingual website with eligibility check and WhatsApp buttons. Support stage.'},
-  {id:uid(),name:'Azeem OS',client:'AZ TechNova',stage:'support',deadline:'',progress:100,price:0,advance:0,advanceStatus:'n/a',notes:'My advanced personal system: web, Windows EXE and Android APK. Money, clients, projects, invoices, tasks, reels, documents, learning, reminders and settings.'},
-  {id:uid(),name:'@ai.videosgen growth',client:'AZ TechNova',stage:'building',deadline:'2026-12-24',progress:35,price:0,advance:0,advanceStatus:'n/a',notes:'Views and followers first. Hook-first Tanglish, clash/joke/reveal in first frame, cliffhanger series, design for shares, one either/or caption question. Post Tue/Thu/Sat 6-9 PM, judge after 72 hours. Approval before every post.'},
-  {id:uid(),name:'An Noor Masjid system prototype',client:'An Noor Masjid committee',stage:'quotation',deadline:'',progress:60,price:0,advance:0,advanceStatus:'n/a',notes:'Prototype for committee to check: admin/committee file and people-view preview, essential-only, English with Tamil. Committee feedback pending.'}],
- invoices:[{id:uid(),number:'AZT-INV-2026-001',date:'2026-12-15',client:'Halid',item:'WhatsApp CRM system',qty:1,rate:30000,advance:10000,status:'advance pending'}],
- tasks:[
-  {id:uid(),title:'Wait for Halid advance update',due:'',priority:'high',done:false,notes:'Rs. 10,000 advance is pending, not received. Do not start WhatsApp CRM work until Azeem confirms the advance. Follow up only when he updates.'},
-  {id:uid(),title:'Dec 24, 8:50 PM: check @ai.videosgen and prepare Jinwoo vs Goku',due:'2026-12-24',priority:'high',done:false,notes:'Check Jinwoo vs Gojo and Jinwoo vs Madara results, then generate/prepare the 60-second Jinwoo vs Goku video after the reset. Show for approval before posting.'},
-  {id:uid(),title:'English practice — simple sentences',due:today(),priority:'medium',done:false,notes:'Practise slowly with gentle corrections. Model: I liked ___ because ___.'},
-  {id:uid(),title:'Driving licence: NTMI medical first step',due:'',priority:'medium',done:false,notes:'Motorcycle Class A + three-wheeler Class B1. First step is the NTMI medical aptitude certificate.'},
-  {id:uid(),title:'Post price card / proof of work for AZ TechNova',due:'',priority:'medium',done:false,notes:'Inbound only. No cold calls, no paid ads. Portfolio Rs. 5,000, Landing Page Rs. 10,000, Advertising Rs. 15,000.'}],
- goals:[
-  {id:uid(),title:'First paying AZ TechNova client',progress:40,targetDate:'',notes:'Inbound channels and proof of work. No cold calls, no paid ads.'},
-  {id:uid(),title:'Grow @ai.videosgen views and followers',progress:25,targetDate:'',notes:'Hook-first Tanglish, series with cliffhangers, shares, either/or caption question.'},
-  {id:uid(),title:'Motorcycle + three-wheeler licence (A + B1)',progress:10,targetDate:'',notes:'NTMI medical, then learner permit, wait 3 months, practical test.'},
-  {id:uid(),title:'Communicate better with my partner',progress:20,targetDate:'',notes:'Gentle and private. Listen well, speak clearly and kindly.'},
-  {id:uid(),title:'English speaking practice',progress:15,targetDate:'',notes:'Simple sentences, slow practice, gentle corrections.'}],
- content:[
-  {id:uid(),account:'@ai.videosgen',title:'Jinwoo vs Gojo',status:'posted',date:'2026-12-22',views:140,likes:3,shares:0,follows:0,caption:'Shadow Monarch vs Strongest Sorcerer. Jinwoo or Gojo?'},
-  {id:uid(),account:'@ai.videosgen',title:'Jinwoo vs Madara',status:'posted',date:'2026-12-22',views:111,likes:4,shares:0,follows:0,caption:'Shadow Monarch vs Ghost of the Uchiha. Jinwoo or Madara?'},
-  {id:uid(),account:'@ai.videosgen',title:'Sheru Bhai before every exam',status:'posted',date:'2026-12-13',views:201,likes:5,shares:42,follows:0,caption:'Before every exam. Send this to your exam friend!'},
-  {id:uid(),account:'@ai.videosgen',title:'Sheru Bhai lion concert — Veezha Veera',status:'posted',date:'2026-12-16',views:150,likes:4,shares:0,follows:0,caption:'Sheru Bhai live concert energy.'},
-  {id:uid(),account:'@ai.videosgen',title:'Tiger skateboard',status:'posted',date:'2026-12-13',views:257,likes:4,shares:1,follows:0,caption:'Tiger on a skateboard.'},
-  {id:uid(),account:'@ai.videosgen',title:'Christmas tiny-world box',status:'posted',date:'2026-12-11',views:218,likes:7,shares:0,follows:0,caption:'Tiny world inside the Christmas box.'},
-  {id:uid(),account:'@ai.videosgen',title:'Try Muse — referral code AC9O55',status:'posted',date:'2026-12-20',views:111,likes:2,shares:0,follows:0,caption:'Referral code AC9O55 (A C 9 letter O 5 5).'},
-  {id:uid(),account:'@aztechnovacom',title:'AZ TechNova price card',status:'idea',date:'',views:0,likes:0,shares:0,follows:0,caption:'Portfolio Rs. 5,000. Landing Page Rs. 10,000. Advertising Rs. 15,000. One-time, 5 revision rounds.'}],
- documents:[
-  {id:uid(),name:'whatsapp-crm-invoice-no-signature.png',category:'Invoice',date:'2026-12-15',size:'—',notes:'Invoice AZT-INV-2026-001 for Halid. No-signature version.'},
-  {id:uid(),name:'az-technova-bank-details-no-signature.png',category:'Bank details',date:'2026-12-15',size:'—',notes:'Common bank-details sheet for any customer. Not an invoice.'}],
- habits:[
-  {id:uid(),name:'English practice',streak:0,lastDone:'',target:'15 min daily'},
-  {id:uid(),name:'Prepare one reel idea',streak:0,lastDone:'',target:'Daily idea, post only with approval'},
-  {id:uid(),name:'Check money + tasks',streak:0,lastDone:'',target:'Morning'}],
- journal:[{id:uid(),date:today(),title:'Azeem OS — my main original system',text:'Today Azeem OS became my main original system with my real clients, projects, invoices, tasks and reels.',mood:'calm'}],
- learning:[{id:uid(),date:'2026-12-09',topic:'English speaking practice',minutes:15,notes:'Weak in grammar and speaking. Practise slowly, simple sentences, gentle corrections.'}],
- licence:[
-  {id:uid(),step:'NTMI medical aptitude certificate',done:false,notes:'First step. Fee was Rs. 1,500 when checked 2026-12-18.'},
-  {id:uid(),step:'DMT application — Class A + B1',done:false,notes:'Motorcycle above 100cc (A) + three-wheeler (B1). Apply together.'},
-  {id:uid(),step:'Learner permit (L permit)',done:false,notes:'Wait at least 3 months before the practical test. Permit valid up to 18 months.'},
-  {id:uid(),step:'Written test',done:false,notes:''},
-  {id:uid(),step:'Practical test',done:false,notes:''},
-  {id:uid(),step:'Driving licence issued',done:false,notes:''}]
-}}
+ transactions:[],clients:[],projects:[],invoices:[],tasks:[],goals:[],
+ content:[],documents:[],habits:[],journal:[],learning:[],licence:[]}}
 
 
 let state=null, apiMode=false, token=(typeof localStorage!=='undefined'&&localStorage.getItem('azeem_os_token'))||'', currentView='dashboard', editing={};
 let pendingPrefill=null, searchQuery='', calCursor=null; // {year, month 0-11}
-const LS_KEY='azeem_os_data_v3_original', PW_KEY='azeem_os_demo_password';
+const LS_KEY='azeem_os_data_v5_zero', PW_KEY='azeem_os_demo_password';
 const WELCOME_KEY='azeem_os_welcome_seen_v3', WELCOME_CHECKS_KEY='azeem_os_welcome_checks_v3';
 
 /* ---------- Settings (persisted, applied live) ---------- */
@@ -376,23 +328,25 @@ function bindCrud(){$$('.crud-form').forEach(form=>form.onsubmit=async e=>{e.pre
 function rowActions(c,id,extra=''){return `<div class="row-actions">${extra}<button class="btn sm" data-edit="${c}" data-id="${id}">Edit</button><button class="btn sm danger" data-del="${c}" data-id="${id}">Delete</button></div>`}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied — ready to paste.')}catch(e){prompt('Copy this:',t)}}
 
-function avatarGreeting(){const h=new Date().getHours();const g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
- const t=typeof state!=='undefined'&&state?totals():{advPending:0};const due=typeof state!=='undefined'&&state?state.tasks.filter(x=>!x.done&&x.due&&x.due<=today()).length:0;
- const line=t.advPending>0?`Advance pending: ${money(t.advPending)} — not received yet.`:due>0?`${due} task${due>1?'s':''} due now.`:'All clear. Nothing overdue.';
+const DAILY_LINES=['Build. Grow. Succeed.','Small steps every day, big results.','Your work, your future — keep building.','Focus today, shine tomorrow.','Quality work brings clients to you.','Dream big, start simple, stay consistent.','Every website you build is proof of your skill.'];
+function avatarGreeting(){const now=new Date();const h=now.getHours();const g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ const dateLine=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+ const dayOfYear=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+ const line=`${dateLine} · ${settings.businessName||'AZ TechNova'} — ${DAILY_LINES[dayOfYear%DAILY_LINES.length]}`;
  return {title:`${g}, ${settings.profileName||'Azeem'}`,line}}
 function avatarHtml(cls){if(settings.showAvatar===false)return'';
  return `<button type="button" class="avatar-btn ${cls||''}" data-avatar-btn aria-label="Assistant avatar — tap for greeting"><span class="avatar-ring"><img src="assets/avatar.jpg" alt="Preity with her green parrot" width="512" height="512"></span></button>`}
 function greetingBarHtml(){const g=avatarGreeting();
- return `<div class="card greeting-bar"><div class="greeting-text"><strong>${esc(g.title)}</strong><span class="muted">${esc(g.line)}</span></div><span class="hero-photo"><img src="assets/azeem.jpg" alt="Azeem" width="150" height="150"></span></div>`}
+ return `<div class="card greeting-bar"><div class="greeting-text"><strong>${esc(g.title)}</strong><span class="muted">${esc(g.line)}</span></div><span class="hero-photo"><img src="assets/azeem.png" alt="Azeem" width="359" height="420"></span></div>`}
 function viewDashboard(){const t=totals(),due=state.tasks.filter(x=>!x.done&&x.due&&x.due<=today());
  const active=state.projects.filter(p=>p.stage!=='support').length;
  const card=(icon,label,value,sub,view,cls)=>`<button type="button" class="card dash-card" data-goto="${view}"><span class="dash-card-top"><span class="dash-icon" aria-hidden="true">${icon}</span><span class="muted dash-label">${esc(label)}</span></span><span class="stat dash-stat ${cls||''}">${value}</span>${sub?`<small class="muted">${esc(sub)}</small>`:''}</button>`;
  return `<div class="dash-simple">${greetingBarHtml()}
  <div class="dash-grid">
   ${card('Rs','Money left',money(t.profit),'Money in minus money out','money',t.profit>=0?'lime':'danger')}
-  ${card('◐','Who owes me',money(t.pending),`Advance pending: ${money(t.advPending)}`,'money','warn')}
+  ${card('◐','Who owes me',money(t.pending),t.pending>0?`Advance pending: ${money(t.advPending)}`:'No balances yet','money','warn')}
   ${card('✓','Tasks due',due.length,due.length?'Due today or late':'Nothing due. Good.','tasks')}
-  ${card('▦','Active projects',active,'Jobs you are working on','projects')}
+  ${card('▦','Active projects',active,active?'Jobs you are working on':'Add your first project','projects')}
  </div>
  <div class="card dash-due"><h3>Due now</h3><div class="list">${due.slice(0,3).map(x=>`<div class="item"><strong>${esc(x.title)}</strong><div class="muted">${esc(x.due)}</div></div>`).join('')||'<p class="muted">Nothing due. Good.</p>'}</div>
  ${due.length>3?`<button type="button" class="btn sm" data-goto="tasks">See all ${due.length} tasks</button>`:''}</div>
@@ -575,7 +529,7 @@ function searchResultsHtml(q){if(!String(q||'').trim())
  <div class="list">${g.items.map(i=>`<button class="item agenda-item" data-goto="${esc(i.view)}"><strong>${esc(i.title)}</strong><div class="muted">${esc(i.subtitle)}</div></button>`).join('')}</div></div>`).join('')}
 function viewSearch(){return `<div class="card"><h3>Search everything</h3>
  ${helpP('One search for clients, projects, tasks, invoices, content, documents, journal, learning and money. Tip: press / anywhere to jump here.')}
- <label>Search<input id="globalSearchInput" type="search" placeholder="Example: Halid, CRM, reel, invoice…" value="${esc(searchQuery)}" autocomplete="off"></label></div>
+ <label>Search<input id="globalSearchInput" type="search" placeholder="Example: client, CRM, reel, invoice…" value="${esc(searchQuery)}" autocomplete="off"></label></div>
  <div style="height:14px"></div><div id="searchResults">${searchResultsHtml(searchQuery)}</div>`}
 
 /* ---------- Reminders / automation ---------- */
@@ -605,19 +559,19 @@ const HELP_MODULES=[
  ['Reports','Monthly profit, client list and content-by-account reports. Print each one or Export CSV to open in Excel/Sheets.'],
  ['Search','Find anything across the whole app. Press / on a keyboard to jump straight to search.'],
  ['Reminders','Overdue tasks, follow-ups due, advance pending and deadlines. The bell at the top shows the count. Also your copy-paste weekly summary.'],
- ['Settings','Profile, dark/light theme, accent colour, font size, language, currency, package prices, reminders, privacy mode, password, backup and reset to original data.']];
+ ['Settings','Profile, dark/light theme, accent colour, font size, language, currency, package prices, reminders, privacy mode, password, backup and reset to real data.']];
 const SHORTCUTS=[['/','Open Search and start typing'],['n','Open the quick-add (+) menu'],['?','Open this Help page'],
  ['Esc','Close menus, reminders panel or welcome tour'],
  ...VIEWS.slice(0,10).map((v,i)=>[`Alt+${(i+1)%10}`,`Go to ${v[2]}`])];
 function viewHelp(){return `<div class="card"><h3>Welcome to Azeem OS v2</h3>
- ${helpP('Simple words, big buttons. This is your main original data — your real clients, projects, invoices, tasks and reels.')}
+ ${helpP('Simple words, big buttons. This is your real data — your real clients, projects, invoices, tasks and reels.')}
  <div class="actions"><button class="btn primary" id="reopenWelcome">Show welcome checklist again</button>
  <button class="btn" data-goto="dashboard">Go to Dashboard</button></div></div>
  <div style="height:14px"></div><div class="grid2">
  ${HELP_MODULES.map(([t,d])=>`<div class="card"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}
  </div><div style="height:14px"></div><div class="grid2">
  <div class="card"><h3>Command examples</h3>${helpP('Type these in the command box at the top and press Run (or Enter). Tap one to try it now.')}
- <div class="actions">${['add expense 2500 food','add income 10000 website','add money in 5000 portfolio','add money out 1500 internet','task call client tomorrow','remind me check reels tomorrow','add client Nimal','add project Landing page for cafe','search Halid','who owes','weekly summary'].map(c=>`<button class="btn sm" data-command="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div class="actions">${['add expense 2500 food','add income 10000 website','add money in 5000 portfolio','add money out 1500 internet','task call client tomorrow','remind me check reels tomorrow','add client Nimal','add project Landing page for cafe','search client','who owes','weekly summary'].map(c=>`<button class="btn sm" data-command="${esc(c)}">${esc(c)}</button>`).join('')}</div>
  <p class="muted small">Amounts must be more than Rs. 0. "tomorrow" sets the task due date to tomorrow.</p></div>
  <div class="card"><h3>Keyboard shortcuts</h3>${helpP('For computer keyboards. They pause while you are typing in a box.')}
  <div class="table-wrap"><table><tr><th>Keys</th><th>What it does</th></tr>
@@ -683,7 +637,7 @@ function viewSettings(){const st=settings;
   settingField('Email (you fill this)',textSetting('profileEmail','you@example.com','email'))+
   settingField('WhatsApp display (you fill this)',textSetting('profileWhatsApp','Your WhatsApp number'))+
   settingField('Profile initial / avatar text',textSetting('profileInitial','A'))+
-  `<div class="profile-preview"><span class="profile-avatar">${esc(st.profileInitial||'A')}</span><div><strong>${esc(st.profileName)}</strong><div class="muted">${esc(st.businessName)}</div></div></div>`)}
+  `<div class="profile-preview"><span class="profile-avatar"><img src="assets/azeem.png" alt="${esc(st.profileName)}" width="359" height="420"></span><div><strong>${esc(st.profileName)}</strong><div class="muted">${esc(st.businessName)}</div></div></div>`)}
  ${card('appearance','Appearance','Theme, colour, avatar','Dark or light theme, colour, text size and spacing. Changes apply immediately.',
   settingField('Theme',selSetting('theme',[['dark','Dark'],['light','Light'],['auto','Auto (follow phone)']]))+
   settingField('Accent colour',selSetting('accent',[['#b6ff00','Neon lime (default)'],['#00d4ff','Sky blue'],['#ffcc00','Gold'],['#ff6ec7','Pink'],['#7c5cff','Purple']]))+
@@ -724,7 +678,7 @@ function viewSettings(){const st=settings;
   <div class="actions"><button class="btn primary" id="exportBtn">Export JSON backup</button>
   <label class="btn">Import JSON<input id="importFile" type="file" accept="application/json" hidden></label>
   <button class="btn" id="exportCsvAllBtn">Export CSV (all)</button></div>
-  <div class="actions"><button class="btn" id="resetBtn">Reset to original data</button>
+  <div class="actions"><button class="btn" id="resetBtn">Reset to zero (clean start)</button>
   <button class="btn danger" id="clearAllBtn">Clear all data</button></div>
   <p class="muted small">Reset brings back your main original clients, projects, invoice, tasks and reels. Clear removes everything on this device.</p>`,'backup export import csv reset clear storage')}
  ${card('about','About','Version and install','About Azeem OS on this device.',
@@ -783,7 +737,7 @@ function bindViewEvents(){
    updateSetting(k,v);toast('Setting saved.');if(['theme','accent','fontSize','density','privacyMode','currency','language','showAvatar'].includes(k))render()};
   el.onchange=apply;if(el.tagName==='INPUT'&&el.type==='text')el.onblur=apply});
  const csvAll=$('#exportCsvAllBtn');if(csvAll)csvAll.onclick=()=>{['monthly','clients','content'].forEach(k=>downloadCSV(k))};
- const rs=$('#resetBtn');if(rs)rs.onclick=async()=>{if(!confirm('Reset to your main original data? This replaces current data on this device.'))return;state=seed();saveLocal();
+ const rs=$('#resetBtn');if(rs)rs.onclick=async()=>{if(!confirm('Start clean from zero? This replaces current data on this device.'))return;state=seed();saveLocal();
   if(apiMode)await api('/state',{method:'PUT',body:JSON.stringify({state})});render();toast('Original data restored.')};
  const ca=$('#clearAllBtn');if(ca)ca.onclick=async()=>{if(!confirm('Clear ALL data on this device? Export a backup first.'))return;
   COLLECTIONS.forEach(c=>state[c]=[]);saveLocal();
@@ -1032,7 +986,7 @@ function showWelcome(force){if(!HAS_DOM)return;const modal=$('#welcomeModal');if
  <div class="logo small-logo">AZ<span>OS</span></div>
  <h2>Welcome to Azeem OS v2, Azeem</h2>
  <p class="muted">Your money, clients, projects, tasks and reels in one place — in simple words.
- This is your main original data. Change theme, language and more any time in Settings.</p>
+ This is your real data. Change theme, language and more any time in Settings.</p>
  <p><strong>Quick start checklist</strong> — tick as you go:</p>
  <div class="list">${WELCOME_ITEMS.map(([key,label,view,focus])=>`<div class="item welcome-item">
   <label class="check"><input type="checkbox" data-welcome-check="${key}" ${checks[key]?'checked':''}><span>${esc(label)}</span></label>
@@ -1067,7 +1021,7 @@ async function runCommand(){const raw=$('#commandInput').value.trim();if(!raw)re
  else if(cmd.action==='summary'){result=weeklySummary();currentView='automation'}
  else if(cmd.action==='owes'){const t=totals();result=`Who owes me: ${money(t.pending)}. Advance pending ${money(t.advPending)}.`;currentView='money'}
  else if(cmd.action==='invalid'){result=cmd.message}
- else{result='I did not understand that yet. Try: "add expense 2500 food", "add money in 5000 portfolio", "task call client tomorrow", "add client Name", "search Halid", "weekly summary".'}
+ else{result='I did not understand that yet. Try: "add expense 2500 food", "add money in 5000 portfolio", "task call client tomorrow", "add client Name", "search client", "weekly summary".'}
  $('#commandInput').value='';editing={};render();
  if(cmd.action==='search'){const gs=$('#globalSearchInput');if(gs)gs.focus()}
  toast(result)}
